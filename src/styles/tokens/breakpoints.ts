@@ -1,0 +1,8 @@
+export const puntosQuiebre = {
+  movil: 0,
+  tablet: 768,
+  escritorio: 1200,
+  escritorioAmplio: 1536,
+} as const;
+
+export type PuntoQuiebre = keyof typeof puntosQuiebre;

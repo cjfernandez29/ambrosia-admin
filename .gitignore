@@ -1,0 +1,26 @@
+# dependencias
+/node_modules
+/.pnp
+.pnp.*
+
+# pruebas
+/coverage
+
+# next.js
+/.next/
+/out/
+/build
+
+# varios
+.DS_Store
+*.pem
+npm-debug.log*
+.pnpm-debug.log*
+
+# variables de entorno (solo .env.example va a git)
+.env*
+!.env.example
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts

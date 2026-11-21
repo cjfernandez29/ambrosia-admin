@@ -1,0 +1,46 @@
+export const espacios = {
+  margenPantalla: {
+    escritorioAmplio: { vertical: 28, horizontal: 36 },
+    escritorio: { vertical: 24, horizontal: 28 },
+    tablet: { vertical: 18, horizontal: 18 },
+    movil: { vertical: 14, horizontal: 14 },
+  },
+  anchoMaximo: {
+    contenido: 768,
+    inicio: 1180,
+    admin: 1680,
+  },
+  areaTactil: 44,
+  alturas: {
+    barraSuperiorTablet: 70,
+    barraSuperiorMovil: 60,
+    barraInferior: 72,
+    boton: 54,
+    botonGoogle: 58,
+    campo: 52,
+    itemMenu: 48,
+    itemMenuAdmin: 46,
+    barraSuperiorAdmin: 64,
+    barraSuperiorAdminMovil: 56,
+    botonAdmin: 44,
+    campoAdmin: 46,
+    chipFiltro: 38,
+    botonPagina: 36,
+    pastillaEstado: 28,
+    insignia: 22,
+  },
+  anchos: {
+    menuLateral: 268,
+    menuLateralAdmin: 232,
+    cajonTablet: 340,
+    cajonMovil: 312,
+    ventanaAsistente: 680,
+    ventanaControl: 640,
+    buscador: 300,
+    selectorFiltro: 220,
+    mosaicoIcono: 46,
+    mosaicoIconoPequeno: 34,
+  },
+} as const;
+
+export type Espacios = typeof espacios;
