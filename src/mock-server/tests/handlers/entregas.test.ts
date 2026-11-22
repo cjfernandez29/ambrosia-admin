@@ -1,0 +1,224 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { esErrorApi, esquemaMisEntregasDto, esquemaPedidoListoDto } from "@/api";
+import { reiniciarServidorMock, servidorMock } from "@/mock-server";
+import { escribirDb, leerDb } from "@/mock-server/db";
+import { fijarAhora } from "@/mock-server/utils";
+
+const entregas = servidorMock.entregas;
+
+function error(fn: () => unknown) {
+  try {
+    fn();
+  } catch (e) {
+    if (esErrorApi(e)) return { estado: e.estado, codigo: e.codigo };
+    throw e;
+  }
+  throw new Error("no lanzó");
+}
+
+function ingresarComo(correo: string) {
+  servidorMock.sesion.iniciar({ correo, contrasena: "12345" });
+}
+
+function pedidoDb(id: string) {
+  const pedido = leerDb().pedidos.find((candidato) => candidato.id === id);
+  if (!pedido) throw new Error("pedido inexistente");
+  return pedido;
+}
+
+describe("handlerEntregas · administrador", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    fijarAhora(new Date("2026-11-21T15:00:00.000Z"));
+    reiniciarServidorMock();
+  });
+
+  it("sin sesión responde 401 y cocinero o repartidor 403", () => {
+    expect(error(() => entregas.listos())).toMatchObject({ estado: 401 });
+    for (const correo of ["cocinero@ambrosia.com", "repartidor1@ambrosia.com"]) {
+      ingresarComo(correo);
+      expect(error(() => entregas.listos())).toMatchObject({ estado: 403, codigo: "SIN_PERMISO" });
+      expect(error(() => entregas.repartidores({}))).toMatchObject({ estado: 403 });
+      expect(error(() => entregas.entregaDirecta("pedido-am-0414"))).toMatchObject({ estado: 403 });
+      expect(
+        error(() => entregas.asignar("pedido-am-0415", { repartidorId: "usuario-repartidor-2" })),
+      ).toMatchObject({ estado: 403 });
+    }
+  });
+
+  describe("como administrador", () => {
+    beforeEach(() => ingresarComo("administrador@ambrosia.com"));
+
+    it("lista los pedidos que cocina terminó", () => {
+      const listos = entregas.listos();
+      expect(listos.map(({ codigo }) => codigo)).toEqual(["AM-0414", "AM-0415"]);
+      expect(listos.every((p) => esquemaPedidoListoDto.safeParse(p).success)).toBe(true);
+      expect(listos[1]).toMatchObject({
+        direccion: "Av. Sáenz Peña 321, Chiclayo",
+        nota: "Entregar en recepción.",
+      });
+    });
+
+    it("lista solo repartidores y filtra por activos", () => {
+      expect(entregas.repartidores({}).map(({ nombre }) => nombre)).toEqual([
+        "Hugo Vega",
+        "Jorge Ruiz",
+        "Pedro Silva",
+      ]);
+      escribirDb((db) => ({
+        ...db,
+        usuariosEquipo: db.usuariosEquipo.map((u) =>
+          u.id === "usuario-repartidor-3" ? { ...u, activo: false } : u,
+        ),
+      }));
+      expect(entregas.repartidores({ activos: "true" }).map(({ nombre }) => nombre)).toEqual([
+        "Jorge Ruiz",
+        "Pedro Silva",
+      ]);
+      expect(entregas.repartidores({})).toHaveLength(3);
+      expect(error(() => entregas.repartidores({ activos: "tal vez" }))).toMatchObject({
+        estado: 422,
+      });
+    });
+
+    it("la entrega directa marca el pedido como entregado y guarda quién", () => {
+      expect(entregas.entregaDirecta("pedido-am-0414")).toEqual({
+        id: "pedido-am-0414",
+        codigo: "AM-0414",
+        estado: "entregado",
+      });
+      expect(pedidoDb("pedido-am-0414").historialEstados.at(-1)).toMatchObject({
+        estado: "entregado",
+        usuarioId: "usuario-administrador",
+      });
+      expect(entregas.listos().map(({ codigo }) => codigo)).toEqual(["AM-0415"]);
+      expect(error(() => entregas.entregaDirecta("pedido-am-0414"))).toMatchObject({
+        estado: 409,
+        codigo: "CONFLICTO",
+      });
+    });
+
+    it("asignar pone el pedido en camino con el repartidor elegido", () => {
+      const resultado = entregas.asignar("pedido-am-0415", {
+        repartidorId: "usuario-repartidor-2",
+      });
+      expect(resultado.estado).toBe("en_camino");
+      expect(pedidoDb("pedido-am-0415")).toMatchObject({
+        estado: "en_camino",
+        repartidor: { id: "usuario-repartidor-2", nombre: "Jorge Ruiz" },
+      });
+    });
+
+    it("no asigna repartidores inexistentes, de otro rol o inactivos (422)", () => {
+      for (const repartidorId of ["no-existe", "usuario-cocinero", "usuario-administrador"]) {
+        expect(error(() => entregas.asignar("pedido-am-0415", { repartidorId }))).toMatchObject({
+          estado: 422,
+          codigo: "REGLA_NEGOCIO",
+        });
+      }
+      escribirDb((db) => ({
+        ...db,
+        usuariosEquipo: db.usuariosEquipo.map((u) =>
+          u.id === "usuario-repartidor-3" ? { ...u, activo: false } : u,
+        ),
+      }));
+      expect(
+        error(() => entregas.asignar("pedido-am-0415", { repartidorId: "usuario-repartidor-3" })),
+      ).toMatchObject({ estado: 422 });
+      expect(pedidoDb("pedido-am-0415").estado).toBe("en_cocina");
+    });
+
+    it("un pedido sin dirección no puede ir por delivery (422)", () => {
+      expect(
+        error(() => entregas.asignar("pedido-am-0414", { repartidorId: "usuario-repartidor-1" })),
+      ).toMatchObject({ estado: 422, codigo: "REGLA_NEGOCIO" });
+    });
+
+    it("no asigna pedidos que ya no están listos (409) ni con datos inválidos", () => {
+      entregas.asignar("pedido-am-0415", { repartidorId: "usuario-repartidor-1" });
+      expect(
+        error(() => entregas.asignar("pedido-am-0415", { repartidorId: "usuario-repartidor-2" })),
+      ).toMatchObject({ estado: 409 });
+      expect(
+        error(() => entregas.asignar("pedido-am-0417", { repartidorId: "usuario-repartidor-2" })),
+      ).toMatchObject({ estado: 409 });
+      expect(error(() => entregas.asignar("pedido-am-0415", {}))).toMatchObject({ estado: 422 });
+      expect(
+        error(() => entregas.asignar("no-existe", { repartidorId: "usuario-repartidor-2" })),
+      ).toMatchObject({ estado: 404 });
+    });
+  });
+});
+
+describe("handlerEntregas · repartidor", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    fijarAhora(new Date("2026-11-21T15:00:00.000Z"));
+    reiniciarServidorMock();
+  });
+
+  it("sin sesión responde 401 y los demás roles 403", () => {
+    expect(error(() => entregas.misEntregas({}))).toMatchObject({ estado: 401 });
+    for (const correo of ["administrador@ambrosia.com", "cocinero@ambrosia.com"]) {
+      ingresarComo(correo);
+      expect(error(() => entregas.misEntregas({}))).toMatchObject({ estado: 403 });
+      expect(error(() => entregas.marcarEntregado("pedido-am-0413"))).toMatchObject({
+        estado: 403,
+      });
+    }
+  });
+
+  it("cada repartidor ve solo lo suyo", () => {
+    ingresarComo("repartidor1@ambrosia.com");
+    const mias = entregas.misEntregas({});
+    expect(esquemaMisEntregasDto.safeParse(mias).success).toBe(true);
+    expect(mias).toMatchObject({ porEntregar: 1, entregadosHoy: 1 });
+    expect(mias.entregas.map(({ codigo }) => codigo)).toEqual(["AM-0413"]);
+    expect(mias.entregas[0]?.cliente.telefono).toMatch(/^\+\d{6,15}$/);
+
+    ingresarComo("repartidor2@ambrosia.com");
+    expect(entregas.misEntregas({}).entregas.map(({ codigo }) => codigo)).toEqual(["AM-0412"]);
+
+    ingresarComo("repartidor3@ambrosia.com");
+    expect(entregas.misEntregas({})).toMatchObject({
+      porEntregar: 0,
+      entregadosHoy: 0,
+      entregas: [],
+    });
+    expect(error(() => entregas.misEntregas({ dia: "ayer" }))).toMatchObject({ estado: 422 });
+  });
+
+  it("marcar entregado funciona con un pedido propio en camino", () => {
+    ingresarComo("repartidor1@ambrosia.com");
+    expect(entregas.marcarEntregado("pedido-am-0413")).toMatchObject({ estado: "entregado" });
+    expect(entregas.misEntregas({})).toMatchObject({ porEntregar: 0, entregadosHoy: 2 });
+    expect(pedidoDb("pedido-am-0413").historialEstados.at(-1)).toMatchObject({
+      estado: "entregado",
+      usuarioId: "usuario-repartidor-1",
+    });
+    expect(error(() => entregas.marcarEntregado("pedido-am-0413"))).toMatchObject({
+      estado: 409,
+      codigo: "TRANSICION_INVALIDA",
+    });
+  });
+
+  it("un pedido ajeno o inexistente responde 404 para no revelarlo", () => {
+    ingresarComo("repartidor1@ambrosia.com");
+    expect(error(() => entregas.marcarEntregado("pedido-am-0412"))).toMatchObject({ estado: 404 });
+    expect(error(() => entregas.marcarEntregado("pedido-am-0415"))).toMatchObject({ estado: 404 });
+    expect(error(() => entregas.marcarEntregado("no-existe"))).toMatchObject({ estado: 404 });
+    expect(pedidoDb("pedido-am-0412").estado).toBe("en_camino");
+  });
+
+  it("al asignar un pedido, aparece en las entregas de ese repartidor", () => {
+    ingresarComo("administrador@ambrosia.com");
+    entregas.asignar("pedido-am-0415", { repartidorId: "usuario-repartidor-2" });
+    ingresarComo("repartidor2@ambrosia.com");
+    expect(entregas.misEntregas({}).entregas.map(({ codigo }) => codigo)).toEqual([
+      "AM-0412",
+      "AM-0415",
+    ]);
+    ingresarComo("repartidor1@ambrosia.com");
+    expect(entregas.misEntregas({}).entregas.map(({ codigo }) => codigo)).toEqual(["AM-0413"]);
+  });
+});

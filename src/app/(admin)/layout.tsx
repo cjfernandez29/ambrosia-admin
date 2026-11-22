@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { RequiereSesion } from "@/modulos/autenticacion";
-import { EstructuraAdmin } from "@/modulos/navegacion";
+import { EstructuraConContadores } from "./estructura-con-contadores";
 
 export default function LayoutAdmin({ children }: { children: ReactNode }) {
   return (
     <RequiereSesion>
-      <EstructuraAdmin contadores={null}>{children}</EstructuraAdmin>
+      <EstructuraConContadores>{children}</EstructuraConContadores>
     </RequiereSesion>
   );
 }

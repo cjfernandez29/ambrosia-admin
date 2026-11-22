@@ -1,6 +1,6 @@
 # SPEC 16 · Dashboard
 
-> Estado: **pendiente** · Depende de: 10, 11 · Guía: `specs/00-guia-specs.md` · Diseño: "Dashboard"
+> Estado: **implementada** (21-nov-2026) · Depende de: 10, 11 · Guía: `specs/00-guia-specs.md` · Diseño: "Dashboard"
 
 ## 1 · Objetivo
 

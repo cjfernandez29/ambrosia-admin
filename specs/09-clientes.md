@@ -1,6 +1,6 @@
 # SPEC 09 · Clientes
 
-> Estado: **pendiente** · Depende de: 05 · Guía: `specs/00-guia-specs.md` · Diseño: "Clientes" y ficha del cliente
+> Estado: **implementada** (21-nov-2026) · Depende de: 05 · Guía: `specs/00-guia-specs.md` · Diseño: "Clientes" y ficha del cliente
 
 ## 1 · Objetivo
 

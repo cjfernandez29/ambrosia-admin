@@ -40,6 +40,7 @@ const cabecerasSeguridad = [
     value: "geolocation=(), camera=(), microphone=(), payment=()",
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
   ...(esDesarrollo
     ? []
     : [

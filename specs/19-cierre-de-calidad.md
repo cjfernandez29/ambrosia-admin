@@ -1,6 +1,6 @@
 # SPEC 19 · Cierre de calidad
 
-> Estado: **pendiente** · Depende de: 06–18 · Guía: `specs/00-guia-specs.md`
+> Estado: **implementada** (21-nov-2026) · Depende de: 06–18 · Guía: `specs/00-guia-specs.md`
 
 ## 1 · Objetivo
 

@@ -1,6 +1,6 @@
 # SPEC 13 · Producción del día
 
-> Estado: **pendiente** · Depende de: 12 · Guía: `specs/00-guia-specs.md` · Diseño: "Producción del día"
+> Estado: **implementada** (21-nov-2026) · Depende de: 12 · Guía: `specs/00-guia-specs.md` · Diseño: "Producción del día"
 
 ## 1 · Objetivo
 

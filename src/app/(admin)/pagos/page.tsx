@@ -1,5 +1,6 @@
 import { RequiereRol, rolesQuePuedenVer } from "@/modulos/autenticacion";
-import { PantallaProvisional, metadataDeSeccion } from "@/modulos/navegacion";
+import { metadataDeSeccion } from "@/modulos/navegacion";
+import { PantallaPagos } from "@/modulos/pagos";
 import { RUTAS } from "@/shared/config/routes";
 
 export const metadata = metadataDeSeccion("pagos");
@@ -7,7 +8,7 @@ export const metadata = metadataDeSeccion("pagos");
 export default function PaginaPagos() {
   return (
     <RequiereRol roles={rolesQuePuedenVer(RUTAS.pagos)}>
-      <PantallaProvisional seccion="pagos" />
+      <PantallaPagos />
     </RequiereRol>
   );
 }

@@ -142,6 +142,6 @@ describe("reiniciarServidorMock", () => {
 
   it("expone los recursos del backend simulado", async () => {
     const { servidorMock } = await cargarServidor();
-    expect(Object.keys(servidorMock)).toEqual(["sesion"]);
+    expect(Object.keys(servidorMock)).toContain("sesion");
   });
 });

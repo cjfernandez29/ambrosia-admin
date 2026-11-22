@@ -1,6 +1,6 @@
 # SPEC 18 · Suscripciones (bloqueada)
 
-> Estado: **pendiente** · Depende de: 05 · Guía: `specs/00-guia-specs.md` · Diseño: "Suscripciones"
+> Estado: **implementada** (21-nov-2026) · Depende de: 05 · Guía: `specs/00-guia-specs.md` · Diseño: "Suscripciones"
 
 ## 1 · Objetivo
 

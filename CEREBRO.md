@@ -1,9 +1,11 @@
-# 🧠 EL CEREBRO DE AMBROSÍA ADMIN — v1.2
+# 🧠 EL CEREBRO DE AMBROSÍA ADMIN — v1.3
 
 ### Web de administración · Documento maestro · Noviembre 2026
 
 > Léelo antes de cada decisión grande. Si algo de este documento cambia, se cambia aquí primero y luego en el código.
 > Fuentes: canvas de diseño "Ambrosía · web de administración" (`https://claude.ai/artifact/4sGXa9Y9FN3DYiPeSWW7aX`), el proyecto base `../ambrosia-frontend` (su `CEREBRO.md` v1.7) y las respuestas del dueño del 21-nov-2026 (§12).
+>
+> **v1.3 (21-nov-2026):** SPEC 06–19 implementadas. Decisiones técnicas en §12.3 (pedidos como núcleo, etapa calculada, vista previa de platos, contadores bajo `["pedidos"]`, `usuarios` depende de `autenticacion`).
 >
 > **v1.2 (21-nov-2026):** SPEC 03–05 implementadas. Decisiones técnicas en §12.2: la base del mock no guarda contraseñas, solo el 401 `NO_AUTENTICADO` cierra la sesión, el menú y las páginas derivan los roles de `PERMISOS_POR_ROL`.
 >
@@ -164,7 +166,7 @@ Reglas: no se crean carpetas vacías "por si acaso"; `navegacion/` y `suscripcio
 | `produccion`    | —               | lee su propio resumen                             |
 | `entregas`      | —               | asigna y entrega; invalida `["pedidos"]`          |
 | `dashboard`     | —               | lee su propio resumen                             |
-| `usuarios`      | —               |                                                   |
+| `usuarios`      | `autenticacion` | usuario en sesión (no desactivarse a sí mismo)    |
 | `suscripciones` | —               |                                                   |
 
 Las insignias del menú (pagos por confirmar, por preparar, listos) vienen de `GET /admin/contadores`. `navegacion` no depende de `dashboard`: recibe los contadores por una ranura (prop) que llena `src/app/(admin)/layout.tsx` con el hook del barril de `dashboard` (SPEC 16). Hasta entonces la ranura queda en `null`.
@@ -279,20 +281,20 @@ Reglas comunes: `specs/00-guia-specs.md`. Al cerrar cada spec se actualiza `BACK
 | 03 · Contrato de API y servidor mock ✅ | `src/api/` base, `src/mock-server/` (db, seed, escenario `demo`, permisos por rol)                                   | 01           |
 | 04 · Autenticación e ingreso ✅         | `/ingresar` correo + contraseña, bloqueo por intentos, sesión, `RequiereSesion` / `RequiereInvitado` / `RequiereRol` | 02, 03       |
 | 05 · Navegación y estructura ✅         | `EstructuraAdmin` en 4 tamaños, menú por rol, rutas provisionales                                                    | 04           |
-| 06 · Configuración                      | horario de pedidos, entrega inmediata, franjas, zonas, puntos de recojo, métodos de pago                             | 05           |
-| 07 · Platos y calorías                  | catálogo paginado, crear/editar plato con componentes, alérgenos e intercambios, vista previa                        | 05           |
-| 08 · Menú del día                       | secciones, agregar del catálogo, activar/desactivar, quitar                                                          | 07           |
-| 09 · Clientes                           | lista paginada y ficha (datos, alergias, no le gusta, control de hoy, comentarios, historial)                        | 05           |
-| 10 · Pedidos y detalle                  | lista con filtros por estado y búsqueda, detalle con cambio de estado                                                | 06, 07, 09   |
-| 11 · Pagos por confirmar                | tarjetas con captura, confirmar / rechazar, pagos confirmados por día                                                | 10           |
-| 12 · Cocina y etiqueta del táper        | Kanban y tabla por franja, Empezar / Marcar listo, etiqueta 80 × 100 mm imprimible                                   | 10           |
-| 13 · Producción del día                 | porciones a preparar y preparadas, gramos por componente, filtro por plato                                           | 12           |
-| 14 · Asignar entregas                   | listos para entregar, entrega directa o delivery con repartidor                                                      | 12           |
-| 15 · Mis entregas                       | entregas del repartidor, llamar, marcar entregado                                                                    | 14           |
-| 16 · Dashboard                          | indicadores del día, pedidos por estado y por franja, platos más pedidos, insignias del menú                         | 10, 11       |
-| 17 · Usuarios y roles                   | lista paginada, agregar / editar usuario con un rol, activar / desactivar                                            | 04           |
-| 18 · Suscripciones (bloqueada)          | pantalla bloqueada del diseño y aviso en el menú                                                                     | 05           |
-| 19 · Cierre de calidad                  | recorridos por rol, accesibilidad, 4 tamaños, rendimiento, auditoría de seguridad, README                            | 06–18        |
+| 06 · Configuración ✅                      | horario de pedidos, entrega inmediata, franjas, zonas, puntos de recojo, métodos de pago                             | 05           |
+| 07 · Platos y calorías ✅                  | catálogo paginado, crear/editar plato con componentes, alérgenos e intercambios, vista previa                        | 05           |
+| 08 · Menú del día ✅                       | secciones, agregar del catálogo, activar/desactivar, quitar                                                          | 07           |
+| 09 · Clientes ✅                           | lista paginada y ficha (datos, alergias, no le gusta, control de hoy, comentarios, historial)                        | 05           |
+| 10 · Pedidos y detalle ✅                  | lista con filtros por estado y búsqueda, detalle con cambio de estado                                                | 06, 07, 09   |
+| 11 · Pagos por confirmar ✅                | tarjetas con captura, confirmar / rechazar, pagos confirmados por día                                                | 10           |
+| 12 · Cocina y etiqueta del táper ✅        | Kanban y tabla por franja, Empezar / Marcar listo, etiqueta 80 × 100 mm imprimible                                   | 10           |
+| 13 · Producción del día ✅                 | porciones a preparar y preparadas, gramos por componente, filtro por plato                                           | 12           |
+| 14 · Asignar entregas ✅                   | listos para entregar, entrega directa o delivery con repartidor                                                      | 12           |
+| 15 · Mis entregas ✅                       | entregas del repartidor, llamar, marcar entregado                                                                    | 14           |
+| 16 · Dashboard ✅                          | indicadores del día, pedidos por estado y por franja, platos más pedidos, insignias del menú                         | 10, 11       |
+| 17 · Usuarios y roles ✅                   | lista paginada, agregar / editar usuario con un rol, activar / desactivar                                            | 04           |
+| 18 · Suscripciones (bloqueada) ✅          | pantalla bloqueada del diseño y aviso en el menú                                                                     | 05           |
+| 19 · Cierre de calidad ✅                  | recorridos por rol, accesibilidad, 4 tamaños, rendimiento, auditoría de seguridad, README                            | 06–18        |
 | 20 · Backend real                       | adaptadores `http/`, sesión con cookie, CSRF, `proxy.ts`, CSP con nonce, quitar mocks                                | 19 + backend |
 
 ---
@@ -345,6 +347,18 @@ El admin no inventa estados: muestra una **etapa** calculada en el dominio (`cal
 | Una sola tabla de roles | El menú (`seccionesDe(rol)`) y cada página (`rolesQuePuedenVer(RUTAS.x)`) derivan los roles de `PERMISOS_POR_ROL`; la lista de secciones no repite roles.                                                                                                                               |
 | Fecha del encabezado    | `EncabezadoPagina` (navegación) calcula el día de Lima en el cliente para no congelar la fecha en el HTML estático.                                                                                                                                                                     |
 | Suscripciones           | En el menú es un botón con candado que muestra un aviso breve; `/suscripciones` existe con la pantalla provisional hasta la SPEC 18.                                                                                                                                                    |
+
+### 12.3 · Decisiones técnicas de implementación (SPEC 06–19)
+
+| Tema | Decisión |
+| ---- | -------- |
+| Pedidos | `db.pedidos` es el núcleo: pagos, cocina, producción, entregas, dashboard y contadores lo leen y cambian. Cada módulo tiene su propio DTO (cocina sin datos de pago). Todo lo que cambia un pedido invalida `["pedidos"]`; por eso las claves de otros módulos empiezan con `"pedidos"`. |
+| Etapa | `?estado=` de `/pedidos` y de los enlaces del dashboard es una **etapa** (§12.1), no un estado de la web del cliente. `en_cocina → en_camino` del delivery solo ocurre al asignar repartidor. |
+| Platos | Se agregó `POST /admin/platos/previa` (vista previa de un plato sin guardar). El cliente de referencia se elige en la ventana (600 kcal por defecto). Alérgenos de lista cerrada en pantalla. |
+| Menú del día | Cada cambio es inmediato (sin Publicar) y solo se edita hoy. |
+| Contadores | Clave `listos` (la de la navegación) en lugar de `listosParaEntregar`. El repartidor recibe `{}`. |
+| Usuarios | Contraseña nueva ≥ 12 caracteres; en el mock solo vive en memoria. |
+| Mock | `Reiniciar datos` en Configuración restaura la semilla conservando la sesión. |
 
 ### Pendientes de decisión (no se implementan hasta que el dueño responda)
 

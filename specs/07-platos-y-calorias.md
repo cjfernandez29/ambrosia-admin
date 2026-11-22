@@ -1,6 +1,6 @@
 # SPEC 07 · Platos y calorías
 
-> Estado: **pendiente** · Depende de: 05 · Guía: `specs/00-guia-specs.md` · Diseño: "Platos y calorías"
+> Estado: **implementada** (21-nov-2026) · Depende de: 05 · Guía: `specs/00-guia-specs.md` · Diseño: "Platos y calorías"
 
 ## 1 · Objetivo
 

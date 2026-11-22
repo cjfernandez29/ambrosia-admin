@@ -15,6 +15,10 @@ import {
   formatearFechaHora,
   formatearHoraLima,
   numeroDelDia,
+  esHoraValida,
+  minutosDelDia,
+  formatearRangoHoras,
+  formatearFechaCorta,
 } from "@/shared/utils/dates";
 
 const sabado7NoviembreMediodiaLima = new Date("2026-11-07T17:00:00Z");
@@ -110,5 +114,33 @@ describe("formatearHoraLima", () => {
   it("muestra la hora de Lima en formato de 12 horas", () => {
     expect(formatearHoraLima(new Date("2026-11-21T15:15:00Z"))).toBe("10:15 a. m.");
     expect(formatearHoraLima(new Date("2026-11-21T18:05:00Z"))).toBe("1:05 p. m.");
+  });
+});
+
+describe("horas del día", () => {
+  it("valida el formato HH:mm", () => {
+    expect(esHoraValida("12:30")).toBe(true);
+    expect(esHoraValida("24:00")).toBe(false);
+    expect(esHoraValida("9:00")).toBe(false);
+  });
+
+  it("convierte la hora a minutos", () => {
+    expect(minutosDelDia("00:00")).toBe(0);
+    expect(minutosDelDia("13:30")).toBe(810);
+    expect(() => minutosDelDia("x")).toThrow();
+  });
+
+  it("formatea el rango de una franja", () => {
+    expect(formatearRangoHoras("12:00", "12:30")).toBe("12:00 – 12:30");
+    expect(formatearRangoHoras("13:00", "13:30")).toBe("1:00 – 1:30");
+    expect(formatearRangoHoras("00:00", "14:30")).toBe("12:00 – 2:30");
+    expect(() => formatearRangoHoras("x", "13:00")).toThrow();
+  });
+});
+
+describe("formatearFechaCorta", () => {
+  it("muestra día, mes corto y año en hora de Lima", () => {
+    expect(formatearFechaCorta(new Date("2026-10-15T14:10:00-05:00"))).toBe("15 oct 2026");
+    expect(formatearFechaCorta(new Date("2026-11-08T04:30:00Z"))).toBe("7 nov 2026");
   });
 });
