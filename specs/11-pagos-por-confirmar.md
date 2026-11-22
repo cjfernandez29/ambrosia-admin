@@ -1,6 +1,6 @@
 # SPEC 11 · Pagos por confirmar
 
-> Estado: **pendiente** · Depende de: 10 · Guía: `specs/00-guia-specs.md` · Diseño: "Pagos por confirmar"
+> Estado: **implementada** (21-nov-2026) · Depende de: 10 · Guía: `specs/00-guia-specs.md` · Diseño: "Pagos por confirmar"
 
 ## 1 · Objetivo
 

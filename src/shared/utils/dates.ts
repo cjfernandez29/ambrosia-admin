@@ -101,3 +101,30 @@ export function formatearFechaHora(fecha: Date): string {
   const dia = format(lima, "EEEE d 'de' MMMM 'de' yyyy", { locale: es });
   return `${capitalizar(dia)}, ${formatearHora12(format(lima, "HH:mm"))}`;
 }
+
+const PATRON_HORA = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+export function esHoraValida(hora: string): boolean {
+  return PATRON_HORA.test(hora);
+}
+
+export function minutosDelDia(hora: string): number {
+  const coincidencia = PATRON_HORA.exec(hora);
+  if (!coincidencia) throw new Error(`Hora inválida: ${hora}. Usa "HH:mm".`);
+  return Number(coincidencia[1]) * 60 + Number(coincidencia[2]);
+}
+
+function horaCorta(hora: string): string {
+  const coincidencia = PATRON_HORA.exec(hora);
+  if (!coincidencia) throw new Error(`Hora inválida: ${hora}. Usa "HH:mm".`);
+  const horas = Number(coincidencia[1]) % 12 || 12;
+  return `${horas}:${coincidencia[2]}`;
+}
+
+export function formatearRangoHoras(inicio: string, fin: string): string {
+  return `${horaCorta(inicio)} – ${horaCorta(fin)}`;
+}
+
+export function formatearFechaCorta(fecha: Date): string {
+  return format(enLima(fecha), "d MMM yyyy", { locale: es }).replace(".", "");
+}

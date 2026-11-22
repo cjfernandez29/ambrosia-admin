@@ -1,6 +1,6 @@
 # SPEC 15 · Mis entregas
 
-> Estado: **pendiente** · Depende de: 14 · Guía: `specs/00-guia-specs.md` · Diseño: "Mis entregas"
+> Estado: **implementada** (21-nov-2026) · Depende de: 14 · Guía: `specs/00-guia-specs.md` · Diseño: "Mis entregas"
 
 ## 1 · Objetivo
 

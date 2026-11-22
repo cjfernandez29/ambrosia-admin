@@ -1,4 +1,4 @@
-import type { RolEquipoDto } from "@/api";
+import type { ConfiguracionDto, RolEquipoDto } from "@/api";
 
 export interface UsuarioEquipoSemilla {
   id: string;
@@ -9,7 +9,7 @@ export interface UsuarioEquipoSemilla {
   activo: boolean;
 }
 
-// TODO: reemplazar por GET /admin/usuarios y POST /admin/sesion del backend; la contraseña nunca viaja ni se guarda en el frontend (SPEC 20).
+// TODO: reemplazar por GET /admin/usuarios y POST /admin/sesion del backend; la contraseña nunca viaja ni se guarda en el frontend (BACKEND.md §2 y §3, SPEC 20).
 export const USUARIOS_EQUIPO_DEMO: readonly UsuarioEquipoSemilla[] = Object.freeze([
   {
     id: "usuario-administrador",
@@ -52,3 +52,55 @@ export const USUARIOS_EQUIPO_DEMO: readonly UsuarioEquipoSemilla[] = Object.free
     activo: true,
   },
 ]);
+
+// TODO: reemplazar por GET /admin/configuracion del backend (BACKEND.md §4); los montos de zonas y el horario son de ejemplo (pendientes P3 y P4).
+export const CONFIGURACION_DEMO: ConfiguracionDto = Object.freeze({
+  pedidos: { horaInicio: "08:00", horaFin: "11:00", entregaInmediataMin: "35-45" },
+  franjas: [
+    { id: "franja-1200", inicio: "12:00", fin: "12:30", activa: true },
+    { id: "franja-1230", inicio: "12:30", fin: "13:00", activa: true },
+    { id: "franja-1300", inicio: "13:00", fin: "13:30", activa: true },
+    { id: "franja-1330", inicio: "13:30", fin: "14:00", activa: true },
+    { id: "franja-1400", inicio: "14:00", fin: "14:30", activa: false },
+  ],
+  zonas: [
+    { id: "zona-chiclayo", nombre: "Chiclayo (cercado)", costoCentimos: 500, activa: true },
+    {
+      id: "zona-jose-leonardo-ortiz",
+      nombre: "José Leonardo Ortiz",
+      costoCentimos: 600,
+      activa: true,
+    },
+    { id: "zona-la-victoria", nombre: "La Victoria", costoCentimos: 600, activa: true },
+  ],
+  puntosRecojo: [
+    {
+      id: "recojo-local-centro",
+      nombre: "Local Ambrosía · Centro",
+      direccion: "Dirección por definir",
+      estado: "activo",
+    },
+    {
+      id: "recojo-2",
+      nombre: "Punto de recojo 2",
+      direccion: "Próximamente",
+      estado: "proximamente",
+    },
+    {
+      id: "recojo-3",
+      nombre: "Punto de recojo 3",
+      direccion: "Próximamente",
+      estado: "proximamente",
+    },
+  ],
+  metodosPago: [
+    { id: "yape", nombre: "Yape", nota: "Pago con captura de pantalla.", activo: true },
+    { id: "plin", nombre: "Plin", nota: "Pago con captura de pantalla.", activo: true },
+    {
+      id: "transferencia",
+      nombre: "Transferencia",
+      nota: "Transferencia a cuenta con captura de la operación.",
+      activo: true,
+    },
+  ],
+});

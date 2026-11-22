@@ -1,6 +1,6 @@
 # SPEC 14 · Asignar entregas
 
-> Estado: **pendiente** · Depende de: 12 · Guía: `specs/00-guia-specs.md` · Diseño: "Asignar entregas"
+> Estado: **implementada** (21-nov-2026) · Depende de: 12 · Guía: `specs/00-guia-specs.md` · Diseño: "Asignar entregas"
 
 ## 1 · Objetivo
 

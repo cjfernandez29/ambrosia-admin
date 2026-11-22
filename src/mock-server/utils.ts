@@ -33,3 +33,16 @@ export function ahora(): Date {
 export function fijarAhora(fecha: Date | null): void {
   fechaFija = fecha ? new Date(fecha) : null;
 }
+
+export function normalizarTexto(texto: string): string {
+  return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+}
+
+export function paginar<T>(
+  items: readonly T[],
+  pagina: number,
+  tamano: number,
+): { items: T[]; total: number; pagina: number; tamano: number } {
+  const inicio = (pagina - 1) * tamano;
+  return { items: items.slice(inicio, inicio + tamano), total: items.length, pagina, tamano };
+}

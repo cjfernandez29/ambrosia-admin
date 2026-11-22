@@ -1,0 +1,42 @@
+export const textosMenuDelDia = {
+  titulo: "Menú del día",
+  descripcion:
+    "Elige qué platos del catálogo se ofrecen hoy en la app. Agrega platos a cada sección, mira su detalle con el ojo y usa el interruptor para activarlos o desactivarlos si se acabaron.",
+  cargando: "Cargando el menú del día",
+  errorCarga: {
+    titulo: "No pudimos cargar el menú del día",
+    texto: "Revisa tu conexión e inténtalo de nuevo.",
+  },
+  seccionVacia: "Aún no hay platos en esta sección.",
+  agregar: "Agregar",
+  agregarA: (seccion: string) => `Agregar un plato a ${seccion}`,
+  verDetalle: (plato: string) => `Ver el detalle de ${plato}`,
+  quitar: (plato: string) => `Quitar ${plato} del menú`,
+  meta: (kcal: number, precio: string) => `${kcal} kcal · ${precio}`,
+  agotado: "Agotado",
+  activos: (activos: number, total: number) => `${activos} de ${total} activos`,
+  agregarVentana: {
+    titulo: (seccion: string) => `Agregar a ${seccion}`,
+    buscador: "Buscar en el catálogo",
+    marcador: "Buscar por nombre o código",
+    sinResultados: "No hay platos del catálogo para agregar.",
+    yaEsta: "Ya está en el menú",
+    agregarPlato: (plato: string) => `Agregar ${plato}`,
+    cerrar: "Cerrar ventana",
+    cargando: "Cargando el catálogo",
+    error: "No pudimos cargar el catálogo.",
+  },
+  quitarConfirmacion: {
+    titulo: "¿Quitar este plato del menú?",
+    texto: (plato: string) => `«${plato}» dejará de ofrecerse hoy. Sigue en el catálogo.`,
+    confirmar: "Sí, quitar",
+    cancelar: "Cancelar",
+  },
+  avisos: {
+    agregado: (plato: string) => `Agregado · ${plato}`,
+    quitado: (plato: string) => `Quitado · ${plato}`,
+    activado: (plato: string) => `Activado · ${plato}`,
+    desactivado: (plato: string) => `Desactivado · ${plato}`,
+    error: "No pudimos actualizar el menú. Inténtalo de nuevo.",
+  },
+} as const;

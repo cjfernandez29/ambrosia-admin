@@ -1,6 +1,6 @@
 # SPEC 10 · Pedidos y detalle de pedido
 
-> Estado: **pendiente** · Depende de: 06, 07, 09 · Guía: `specs/00-guia-specs.md` · Diseño: "Pedidos" y "Detalle de pedido"
+> Estado: **implementada** (21-nov-2026) · Depende de: 06, 07, 09 · Guía: `specs/00-guia-specs.md` · Diseño: "Pedidos" y "Detalle de pedido"
 
 ## 1 · Objetivo
 

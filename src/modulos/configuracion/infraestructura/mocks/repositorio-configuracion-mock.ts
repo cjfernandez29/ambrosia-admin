@@ -1,0 +1,46 @@
+import { servidorMock } from "@/mock-server";
+import { env } from "@/shared/config/env";
+import { conErroresDeDominio } from "@/shared/infraestructura/con-errores-de-dominio";
+import { esperar } from "@/shared/infraestructura/simulated-delay";
+import type { RepositorioConfiguracion } from "../../dominio/repositorio-configuracion";
+import { aConfiguracion } from "../mappers/mapeador-configuracion";
+
+export function crearRepositorioConfiguracionMock(
+  retrasoMs: number = env.retrasoMockMs,
+): RepositorioConfiguracion {
+  return {
+    async obtener() {
+      await esperar(retrasoMs);
+      // TODO: GET /admin/configuracion (BACKEND.md §4).
+      return conErroresDeDominio(() => aConfiguracion(servidorMock.configuracion.obtener()));
+    },
+    async guardarPedidos(horario) {
+      await esperar(retrasoMs);
+      // TODO: PUT /admin/configuracion/pedidos (BACKEND.md §4).
+      return conErroresDeDominio(() =>
+        aConfiguracion(servidorMock.configuracion.guardarPedidos(horario)),
+      );
+    },
+    async guardarFranjas(franjas) {
+      await esperar(retrasoMs);
+      // TODO: PUT /admin/configuracion/franjas (BACKEND.md §4).
+      return conErroresDeDominio(() =>
+        aConfiguracion(servidorMock.configuracion.guardarFranjas({ franjas })),
+      );
+    },
+    async guardarZonas(zonas) {
+      await esperar(retrasoMs);
+      // TODO: PUT /admin/configuracion/zonas (BACKEND.md §4).
+      return conErroresDeDominio(() =>
+        aConfiguracion(servidorMock.configuracion.guardarZonas({ zonas })),
+      );
+    },
+    async guardarMetodosPago(metodosPago) {
+      await esperar(retrasoMs);
+      // TODO: PUT /admin/configuracion/metodos-pago (BACKEND.md §4).
+      return conErroresDeDominio(() =>
+        aConfiguracion(servidorMock.configuracion.guardarMetodosPago({ metodosPago })),
+      );
+    },
+  };
+}

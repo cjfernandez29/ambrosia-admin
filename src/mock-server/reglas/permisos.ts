@@ -1,5 +1,5 @@
 import { crearErrorApi, type RolEquipoDto } from "@/api";
-import type { Db, UsuarioEquipoDb } from "../db";
+import type { Db, PedidoDb, UsuarioEquipoDb } from "../db";
 import { ahora } from "../utils";
 
 export function exigirSesion(db: Db): UsuarioEquipoDb {
@@ -20,4 +20,10 @@ export function exigirRol(db: Db, roles: readonly RolEquipoDto[]): UsuarioEquipo
     throw crearErrorApi("SIN_PERMISO", "Tu rol no tiene permiso para esta acción.");
   }
   return usuario;
+}
+
+export function exigirRepartidorDelPedido(usuario: UsuarioEquipoDb, pedido: PedidoDb): void {
+  if (pedido.repartidor?.id !== usuario.id) {
+    throw crearErrorApi("NO_ENCONTRADO", "El pedido no existe.");
+  }
 }

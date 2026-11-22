@@ -35,7 +35,9 @@ SPEC 04 · Autenticación **implementada** (21-nov-2026): módulo `autenticacion
 
 SPEC 05 · Navegación **implementada** (21-nov-2026): módulo `navegacion` (`EstructuraAdmin` en 4 tamaños, menú por rol, Suscripciones bloqueada, `PantallaProvisional`, `metadataDeSeccion`), layout `(admin)` y una página provisional por ruta. Las insignias reciben `contadores={null}` hasta la SPEC 16. Falta la revisión visual en navegador a 375 / 768 / 1280 / 1536 px.
 
-Siguiente: **SPEC 06 · Configuración**. Hoja de ruta en `CEREBRO.md` §11.
+SPEC 06 a 19 **implementadas** (21-nov-2026): configuración, platos y calorías, menú del día, clientes, pedidos y detalle (núcleo `db.pedidos` + etapas), pagos por confirmar, cocina y etiqueta (80 × 100 mm con `window.print()`), producción, asignar entregas y mis entregas (módulo `entregas`), dashboard y contadores del menú (sondeo 15 s), usuarios y roles, suscripciones bloqueada y cierre de calidad (recorrido completo por rol, `X-Robots-Tag`, botón «Reiniciar datos», README y `src/api/README.md`). `BACKEND.md` tiene todas las secciones cerradas.
+
+Siguiente: **SPEC 20 · Backend real** (adaptadores `http/`, cookie de sesión, CSRF, `proxy.ts`, CSP con nonce). Hoja de ruta en `CEREBRO.md` §11. Falta la revisión visual en navegador a 375 / 768 / 1280 / 1536 px de las pantallas nuevas y decidir los pendientes de `CEREBRO.md` §12.
 
 ## Comandos (siempre pnpm, nunca npm ni yarn)
 

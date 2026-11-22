@@ -1,6 +1,6 @@
 # SPEC 17 · Usuarios y roles
 
-> Estado: **pendiente** · Depende de: 04 · Guía: `specs/00-guia-specs.md` · Diseño: "Usuarios y roles"
+> Estado: **implementada** (21-nov-2026) · Depende de: 04 · Guía: `specs/00-guia-specs.md` · Diseño: "Usuarios y roles"
 
 ## 1 · Objetivo
 

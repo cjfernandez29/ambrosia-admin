@@ -48,8 +48,4 @@ export const textosComponentes = {
   avisoBloqueo: {
     prefijo: "Bloqueado",
   },
-  pantallaPendiente: {
-    titulo: "Disponible pronto",
-    texto: "Estamos preparando esta sección. Muy pronto podrás usarla.",
-  },
 } as const;

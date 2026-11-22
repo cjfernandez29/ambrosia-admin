@@ -1,8 +1,17 @@
 import { z } from "zod";
 import {
   LONGITUD_MAXIMA_CORREO,
+  MAXIMO_PLATOS_POR_SECCION,
   crearErrorApi,
+  esquemaClienteFichaDto,
+  esquemaComentarioClienteDto,
+  esquemaConfiguracionDto,
+  esquemaPagoPedidoDto,
+  esquemaPedidoAdminDto,
+  esquemaPedidoHistorialDto,
+  esquemaDiaIso,
   esquemaFechaIso,
+  esquemaPlatoCatalogoDto,
   esquemaId,
   esquemaRolEquipoDto,
 } from "@/api";
@@ -14,6 +23,9 @@ import { clonar } from "./utils";
 export const CLAVE_DB = "ambrosia-admin:servidor-mock:v1";
 
 export const MAXIMO_USUARIOS_EQUIPO = 200;
+export const MAXIMO_PLATOS = 500;
+export const MAXIMO_CLIENTES = 2000;
+export const MAXIMO_PEDIDOS = 5000;
 
 export const esquemaUsuarioEquipoDb = z.object({
   id: esquemaId,
@@ -23,6 +35,30 @@ export const esquemaUsuarioEquipoDb = z.object({
   activo: z.boolean(),
   creadoEn: esquemaFechaIso,
   actualizadoEn: esquemaFechaIso,
+});
+
+export const esquemaEntradaMenuDb = z.object({ platoId: esquemaId, activo: z.boolean() });
+
+const esquemaListaMenuDb = z.array(esquemaEntradaMenuDb).max(MAXIMO_PLATOS_POR_SECCION);
+
+export const esquemaMenuDiaDb = z.object({
+  almuerzos: esquemaListaMenuDb,
+  carbohidratos: esquemaListaMenuDb,
+  ensaladas: esquemaListaMenuDb,
+  bebidas: esquemaListaMenuDb,
+});
+
+export const esquemaClienteDb = esquemaClienteFichaDto.omit({ imc: true }).extend({
+  comentarios: z.array(esquemaComentarioClienteDto).max(500),
+  historial: z.array(esquemaPedidoHistorialDto).max(1000),
+});
+
+export const esquemaPedidoDb = esquemaPedidoAdminDto.extend({
+  pago: esquemaPagoPedidoDto.extend({
+    resueltoPorId: esquemaId.nullable(),
+    resueltoEn: esquemaFechaIso.nullable(),
+    motivoRechazo: z.string().max(200).nullable(),
+  }),
 });
 
 export const esquemaSesionDb = z.object({
@@ -42,6 +78,11 @@ export const esquemaDb = z
     escenario: esquemaNombreEscenarioMock,
     usuariosEquipo: z.array(esquemaUsuarioEquipoDb).max(MAXIMO_USUARIOS_EQUIPO),
     sesion: esquemaSesionDb.nullable(),
+    configuracion: esquemaConfiguracionDto,
+    platos: z.array(esquemaPlatoCatalogoDto).max(MAXIMO_PLATOS),
+    menusDelDia: z.record(esquemaDiaIso, esquemaMenuDiaDb),
+    clientes: z.array(esquemaClienteDb).max(MAXIMO_CLIENTES),
+    pedidos: z.array(esquemaPedidoDb).max(MAXIMO_PEDIDOS),
     intentosIngreso: z
       .record(z.string().min(1).max(LONGITUD_MAXIMA_CORREO), esquemaIntentoIngresoDb)
       .default({}),
@@ -52,9 +93,25 @@ export const esquemaDb = z
     if (ids.size !== db.usuariosEquipo.length || correos.size !== db.usuariosEquipo.length) {
       contexto.addIssue({ code: "custom", path: ["usuariosEquipo"], message: "Duplicados" });
     }
+    const idsPlatos = new Set(db.platos.map(({ id }) => id));
+    const codigosPlatos = new Set(db.platos.map(({ codigo }) => codigo));
+    if (idsPlatos.size !== db.platos.length || codigosPlatos.size !== db.platos.length) {
+      contexto.addIssue({ code: "custom", path: ["platos"], message: "Duplicados" });
+    }
+    const idsPedidos = new Set(db.pedidos.map(({ id }) => id));
+    const codigosPedidos = new Set(db.pedidos.map(({ codigo }) => codigo));
+    if (idsPedidos.size !== db.pedidos.length || codigosPedidos.size !== db.pedidos.length) {
+      contexto.addIssue({ code: "custom", path: ["pedidos"], message: "Duplicados" });
+    }
+    if (new Set(db.clientes.map(({ id }) => id)).size !== db.clientes.length) {
+      contexto.addIssue({ code: "custom", path: ["clientes"], message: "Duplicados" });
+    }
   });
 
 export type UsuarioEquipoDb = z.infer<typeof esquemaUsuarioEquipoDb>;
+export type PedidoDb = z.infer<typeof esquemaPedidoDb>;
+export type ClienteDb = z.infer<typeof esquemaClienteDb>;
+export type MenuDiaDb = z.infer<typeof esquemaMenuDiaDb>;
 export type SesionDb = z.infer<typeof esquemaSesionDb>;
 export type IntentoIngresoDb = z.infer<typeof esquemaIntentoIngresoDb>;
 export type Db = z.infer<typeof esquemaDb>;

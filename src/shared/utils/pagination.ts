@@ -49,3 +49,10 @@ export function calcularPaginacion(total: number, porPagina: number, pagina: num
     elementos,
   };
 }
+
+export interface Pagina<T> {
+  items: T[];
+  total: number;
+  pagina: number;
+  tamano: number;
+}

@@ -1,6 +1,6 @@
 # SPEC 12 · Cocina y etiqueta del táper
 
-> Estado: **pendiente** · Depende de: 10 · Guía: `specs/00-guia-specs.md` · Diseño: "Cocina (Kanban)" y "Etiqueta del táper"
+> Estado: **implementada** (21-nov-2026) · Depende de: 10 · Guía: `specs/00-guia-specs.md` · Diseño: "Cocina (Kanban)" y "Etiqueta del táper"
 
 ## 1 · Objetivo
 

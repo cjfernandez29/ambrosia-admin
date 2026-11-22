@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { RequiereRol, rolesQuePuedenVer } from "@/modulos/autenticacion";
-import { PantallaProvisional, metadataDeSeccion } from "@/modulos/navegacion";
+import { PantallaFichaCliente } from "@/modulos/clientes";
+import { metadataDeSeccion } from "@/modulos/navegacion";
 import { RUTAS } from "@/shared/config/routes";
 import { esIdDeRuta } from "@/shared/utils/route-params";
 
@@ -11,7 +12,7 @@ export default async function PaginaFichaCliente({ params }: { params: Promise<{
   if (!esIdDeRuta(id)) notFound();
   return (
     <RequiereRol roles={rolesQuePuedenVer(RUTAS.clientes)}>
-      <PantallaProvisional seccion="clientes" />
+      <PantallaFichaCliente id={id} />
     </RequiereRol>
   );
 }

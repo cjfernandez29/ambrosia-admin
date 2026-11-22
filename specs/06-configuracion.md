@@ -1,6 +1,6 @@
 # SPEC 06 · Configuración
 
-> Estado: **pendiente** · Depende de: 05 · Guía: `specs/00-guia-specs.md` · Diseño: "Configuración"
+> Estado: **implementada** (21-nov-2026) · Depende de: 05 · Guía: `specs/00-guia-specs.md` · Diseño: "Configuración"
 
 ## 1 · Objetivo
 
