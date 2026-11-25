@@ -1,7 +1,9 @@
 import {
   Bike,
+  BookOpen,
   CalendarDays,
   ChefHat,
+  ClipboardCheck,
   ClipboardList,
   LayoutDashboard,
   Repeat,
@@ -31,7 +33,7 @@ export interface SeccionNavegacion {
   claveContador: ClaveContador | null;
 }
 
-const { secciones, avisoBloqueada } = textosNavegacion;
+const { secciones, grupos, avisoBloqueada } = textosNavegacion;
 
 export const seccionesNavegacion = [
   {
@@ -57,6 +59,46 @@ export const seccionesNavegacion = [
     ruta: RUTAS.pagos,
     bloqueada: null,
     claveContador: "pagosPorConfirmar",
+  },
+  {
+    id: "cocina",
+    etiqueta: secciones.cocina,
+    icono: ChefHat,
+    ruta: RUTAS.cocina,
+    bloqueada: null,
+    claveContador: "porPreparar",
+  },
+  {
+    id: "produccion",
+    etiqueta: secciones.produccion,
+    icono: Scale,
+    ruta: RUTAS.produccion,
+    bloqueada: null,
+    claveContador: null,
+  },
+  {
+    id: "asignar",
+    etiqueta: secciones.asignar,
+    icono: Truck,
+    ruta: RUTAS.asignarEntregas,
+    bloqueada: null,
+    claveContador: "listos",
+  },
+  {
+    id: "pedidosAsignados",
+    etiqueta: secciones.pedidosAsignados,
+    icono: ClipboardCheck,
+    ruta: RUTAS.pedidosAsignados,
+    bloqueada: null,
+    claveContador: null,
+  },
+  {
+    id: "misEntregas",
+    etiqueta: secciones.misEntregas,
+    icono: Bike,
+    ruta: RUTAS.misEntregas,
+    bloqueada: null,
+    claveContador: null,
   },
   {
     id: "menuDelDia",
@@ -91,30 +133,6 @@ export const seccionesNavegacion = [
     claveContador: null,
   },
   {
-    id: "cocina",
-    etiqueta: secciones.cocina,
-    icono: ChefHat,
-    ruta: RUTAS.cocina,
-    bloqueada: null,
-    claveContador: "porPreparar",
-  },
-  {
-    id: "asignar",
-    etiqueta: secciones.asignar,
-    icono: Truck,
-    ruta: RUTAS.asignarEntregas,
-    bloqueada: null,
-    claveContador: "listos",
-  },
-  {
-    id: "produccion",
-    etiqueta: secciones.produccion,
-    icono: Scale,
-    ruta: RUTAS.produccion,
-    bloqueada: null,
-    claveContador: null,
-  },
-  {
     id: "usuarios",
     etiqueta: secciones.usuarios,
     icono: UserCog,
@@ -130,17 +148,66 @@ export const seccionesNavegacion = [
     bloqueada: null,
     claveContador: null,
   },
-  {
-    id: "misEntregas",
-    etiqueta: secciones.misEntregas,
-    icono: Bike,
-    ruta: RUTAS.misEntregas,
-    bloqueada: null,
-    claveContador: null,
-  },
 ] as const satisfies readonly SeccionNavegacion[];
 
 export type IdSeccion = (typeof seccionesNavegacion)[number]["id"];
+
+export interface DefinicionGrupo {
+  id: string;
+  etiqueta: string;
+  icono: LucideIcon;
+  secciones: readonly IdSeccion[];
+}
+
+export const seccionesSinGrupo = ["dashboard"] as const satisfies readonly IdSeccion[];
+
+export const gruposNavegacion = [
+  {
+    id: "pedidos",
+    etiqueta: grupos.pedidos,
+    icono: ClipboardList,
+    secciones: ["pedidos", "pagos"],
+  },
+  {
+    id: "cocina",
+    etiqueta: grupos.cocina,
+    icono: ChefHat,
+    secciones: ["cocina", "produccion"],
+  },
+  {
+    id: "seguimientoEntregas",
+    etiqueta: grupos.seguimientoEntregas,
+    icono: Truck,
+    secciones: ["asignar", "pedidosAsignados", "misEntregas"],
+  },
+  {
+    id: "catalogo",
+    etiqueta: grupos.catalogo,
+    icono: BookOpen,
+    secciones: ["menuDelDia", "platos"],
+  },
+  {
+    id: "clientes",
+    etiqueta: grupos.clientes,
+    icono: Users,
+    secciones: ["clientes", "suscripciones"],
+  },
+  {
+    id: "administracion",
+    etiqueta: grupos.administracion,
+    icono: Settings,
+    secciones: ["usuarios", "configuracion"],
+  },
+] as const satisfies readonly DefinicionGrupo[];
+
+export type IdGrupo = (typeof gruposNavegacion)[number]["id"];
+
+export interface GrupoNavegacion {
+  id: IdGrupo;
+  etiqueta: string;
+  icono: LucideIcon;
+  secciones: SeccionNavegacion[];
+}
 
 export function seccionesDe(rol: RolEquipo): SeccionNavegacion[] {
   return seccionesNavegacion.filter((seccion) => puedeVerRuta(rol, seccion.ruta));
@@ -148,4 +215,30 @@ export function seccionesDe(rol: RolEquipo): SeccionNavegacion[] {
 
 export function buscarSeccion(id: IdSeccion): SeccionNavegacion {
   return seccionesNavegacion.find((seccion) => seccion.id === id) as SeccionNavegacion;
+}
+
+export function agruparSecciones(visibles: readonly SeccionNavegacion[]): {
+  sueltas: SeccionNavegacion[];
+  grupos: GrupoNavegacion[];
+} {
+  const ids = new Set(visibles.map(({ id }) => id));
+  const sinGrupo: readonly string[] = seccionesSinGrupo;
+  const agrupados = gruposNavegacion
+    .map((grupo) => ({
+      id: grupo.id,
+      etiqueta: grupo.etiqueta,
+      icono: grupo.icono,
+      secciones: grupo.secciones.filter((id) => ids.has(id)).map(buscarSeccion),
+    }))
+    .filter((grupo) => grupo.secciones.length > 0);
+  return {
+    sueltas: visibles.filter(({ id }) => sinGrupo.includes(id)),
+    grupos: agrupados,
+  };
+}
+
+export function grupoDeSeccion(id: IdSeccion | null): IdGrupo | null {
+  if (!id) return null;
+  const lista: readonly { id: IdGrupo; secciones: readonly string[] }[] = gruposNavegacion;
+  return lista.find((grupo) => grupo.secciones.includes(id))?.id ?? null;
 }

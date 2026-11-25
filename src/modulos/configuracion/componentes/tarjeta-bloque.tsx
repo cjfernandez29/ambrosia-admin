@@ -10,10 +10,18 @@ export interface PropsTarjetaBloque {
   texto: string;
   error?: unknown;
   accion: ReactNode;
+  accionSecundaria?: ReactNode;
   children: ReactNode;
 }
 
-export function TarjetaBloque({ titulo, texto, error, accion, children }: PropsTarjetaBloque) {
+export function TarjetaBloque({
+  titulo,
+  texto,
+  error,
+  accion,
+  accionSecundaria,
+  children,
+}: PropsTarjetaBloque) {
   const idTitulo = useId();
   const mensaje = mensajeDeError(error, textosConfiguracion.errorGuardar);
 
@@ -38,7 +46,17 @@ export function TarjetaBloque({ titulo, texto, error, accion, children }: PropsT
             <BloqueAviso>{mensaje}</BloqueAviso>
           </Box>
         ) : null}
-        <Box sx={{ display: "flex", justifyContent: "flex-end" }}>{accion}</Box>
+        <Box
+          sx={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 1.5,
+            justifyContent: accionSecundaria ? "space-between" : "flex-end",
+          }}
+        >
+          {accionSecundaria}
+          {accion}
+        </Box>
       </Box>
     </Tarjeta>
   );

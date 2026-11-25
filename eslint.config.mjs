@@ -14,10 +14,12 @@ const MODULOS = [
   "clientes",
   "suscripciones",
   "usuarios",
+  "mi-perfil",
   "configuracion",
   "cocina",
   "produccion",
   "entregas",
+  "seguimiento-entregas",
 ];
 
 const CAPAS = ["dominio", "aplicacion", "infraestructura", "componentes"];

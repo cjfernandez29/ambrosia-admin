@@ -14,7 +14,6 @@ export const esquemaPagoPendienteDto = z.object({
   plato: z.string().min(1).max(80),
   metodo: esquemaMetodoPagoPedidoDto,
   montoCentimos: z.number().int().min(0),
-  numeroOperacion: z.string().trim().max(40).nullable(),
   capturaUrl: z.string().max(20000).nullable(),
 });
 

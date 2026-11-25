@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { esquemaDiaIso, esquemaId } from "./comun.contrato";
+import { esquemaDiaIso, esquemaFechaIso, esquemaId } from "./comun.contrato";
 import { esquemaTelefonoDto, esquemaTipoEntregaDto } from "./pedidos-admin.contrato";
 
 const esquemaCodigo = z.string().regex(/^AM-\d{4,}$/);
@@ -61,3 +61,39 @@ export type AsignarRepartidorDto = z.input<typeof esquemaAsignarRepartidorDto>;
 export type EntregaResueltaDto = z.infer<typeof esquemaEntregaResueltaDto>;
 export type EntregaRepartidorDto = z.infer<typeof esquemaEntregaRepartidorDto>;
 export type MisEntregasDto = z.infer<typeof esquemaMisEntregasDto>;
+
+export const esquemaConsultaPedidosAsignadosDto = z.object({
+  dia: esquemaDiaIso.optional(),
+  repartidorId: esquemaId.optional(),
+});
+
+export const esquemaPedidoAsignadoDto = z.object({
+  id: esquemaId,
+  codigo: esquemaCodigo,
+  franja: z.string().min(1).max(40),
+  cliente: z.string().trim().min(2).max(80),
+  plato: z.string().min(1).max(80),
+  direccion: z.string().trim().max(200).nullable(),
+  repartidor: esquemaRepartidorDto,
+  estado: z.enum(["en_camino", "entregado"]),
+  asignadoEn: esquemaFechaIso,
+  entregadoEn: esquemaFechaIso.nullable(),
+});
+
+export const esquemaResumenRepartidorDto = esquemaRepartidorDto.extend({
+  enCamino: z.number().int().min(0),
+  entregados: z.number().int().min(0),
+});
+
+export const esquemaPedidosAsignadosDto = z.object({
+  dia: esquemaDiaIso,
+  enCamino: z.number().int().min(0),
+  entregados: z.number().int().min(0),
+  repartidores: z.array(esquemaResumenRepartidorDto).max(100),
+  pedidos: z.array(esquemaPedidoAsignadoDto).max(500),
+});
+
+export type ConsultaPedidosAsignadosDto = z.input<typeof esquemaConsultaPedidosAsignadosDto>;
+export type PedidoAsignadoDto = z.infer<typeof esquemaPedidoAsignadoDto>;
+export type ResumenRepartidorDto = z.infer<typeof esquemaResumenRepartidorDto>;
+export type PedidosAsignadosDto = z.infer<typeof esquemaPedidosAsignadosDto>;

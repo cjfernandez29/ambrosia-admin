@@ -112,7 +112,6 @@ describe("handlerPedidos", () => {
         "estado",
         "metodo",
         "montoCentimos",
-        "numeroOperacion",
       ]);
     });
 

@@ -70,6 +70,8 @@ describe("temaClaro", () => {
       "MuiTooltip",
       "MuiTabs",
       "MuiTab",
+      "MuiMenu",
+      "MuiMenuItem",
     ] as const) {
       expect(temaClaro.components?.[componente]?.styleOverrides).toBeDefined();
     }

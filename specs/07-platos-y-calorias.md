@@ -1,6 +1,8 @@
 # SPEC 07 · Platos y calorías
 
 > Estado: **implementada** (21-nov-2026) · Depende de: 05 · Guía: `specs/00-guia-specs.md` · Diseño: "Platos y calorías"
+>
+> **Reemplazada en parte por la SPEC 24** (25-nov-2026): platos por 100 g / 100 ml, sin componentes, intercambios, ingredientes, alérgenos, vista previa ni postres; formulario nuevo.
 
 ## 1 · Objetivo
 
@@ -30,7 +32,7 @@ Solo `administrador`.
 
 ## 5 · Contrato (`src/api/platos.contrato.ts`)
 
-- `PlatoCatalogoDto = { id, codigo (PLA000), nombre, categoria: "plato" | "carbohidrato" | "ensalada" | "bebida" | "postre", servicio: "almuerzo", cantidadBase (g o ml), unidad: "g" | "ml", precioCentimos, ingredientes: string[], alergenos: string[], componentes: ComponenteDto[], intercambios: IntercambioDto[], totales: { kcal, proteinaG, carbohidratosG, grasaG } }`.
+- `PlatoCatalogoDto = { id, codigo (PLA000), nombre, categoria: "plato" | "carbohidrato" | "ensalada" | "bebida", servicio: "almuerzo", cantidadBase (g o ml), unidad: "g" | "ml", precioCentimos, ingredientes: string[], alergenos: string[], componentes: ComponenteDto[], intercambios: IntercambioDto[], totales: { kcal, proteinaG, carbohidratosG, grasaG } }`.
 - `ComponenteDto = { nombre, gramos, kcalPor100g, proteinaPor100g, carbohidratosPor100g, grasaPor100g }` (las kcal y macros por componente las calcula el servidor).
 - `PreviaPorcionDto = { kcalCliente, kcalBebida, componentes: { nombre, gramos }[] }`.
 - Endpoints: `GET /admin/platos?pagina=&categoria=&q=`, `GET /admin/platos/{id}`, `POST /admin/platos`, `PUT /admin/platos/{id}`, `POST /admin/platos/{id}/previa-porcion` (`{ kcalCliente }`).

@@ -18,21 +18,21 @@ describe("repositorio de producción (mock)", () => {
 
   it("obtiene la producción con y sin filtro", async () => {
     const repositorio = crearRepositorioProduccionMock(0);
-    expect((await repositorio.obtener({ plato: null, pagina: 1 })).porcionesAPreparar).toBe(10);
-    const filtrada = await repositorio.obtener({ plato: "Seco de pollo", pagina: 1 });
-    expect(filtrada.porcionesAPreparar).toBe(3);
+    expect((await repositorio.obtener({ tipo: null, pagina: 1 })).porcionesAPreparar).toBe(10);
+    const filtrada = await repositorio.obtener({ tipo: "plato", pagina: 1 });
+    expect(filtrada.componentes.items.every(({ tipo }) => tipo === "plato")).toBe(true);
     expect(filtrada.componentes.tamano).toBe(10);
   });
 
   it("traduce el 403", async () => {
     ingresarComo("repartidor1@ambrosia.com");
     await expect(
-      crearRepositorioProduccionMock(0).obtener({ plato: null, pagina: 1 }),
+      crearRepositorioProduccionMock(0).obtener({ tipo: null, pagina: 1 }),
     ).rejects.toBeInstanceOf(ErrorSinPermiso);
   });
 
   it("la fábrica entrega el adaptador mock", async () => {
-    expect((await crearRepositorioProduccion().obtener({ plato: null, pagina: 1 })).dia).toMatch(
+    expect((await crearRepositorioProduccion().obtener({ tipo: null, pagina: 1 })).dia).toMatch(
       /^\d{4}-\d{2}-\d{2}$/,
     );
   });

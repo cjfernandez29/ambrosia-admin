@@ -64,6 +64,25 @@ describe("db del servidor mock", () => {
     expect(leerDb().intentosIngreso).toEqual({});
   });
 
+  it("recrea los pedidos de hoy si la base guardada solo tiene pedidos de otro día", async () => {
+    const primera = await cargarDb();
+    primera.leerDb();
+    const antigua = leerPersistida() as Db;
+    const ayer = "2020-01-01";
+    localStorage.setItem(
+      CLAVE,
+      JSON.stringify({
+        ...antigua,
+        pedidos: antigua.pedidos.map((pedido) => ({ ...pedido, dia: ayer })),
+      }),
+    );
+    const { leerDb } = await cargarDb();
+    const pedidos = leerDb().pedidos;
+    expect(pedidos.length).toBeGreaterThan(0);
+    expect(pedidos.some(({ dia }) => dia !== ayer)).toBe(true);
+    expect(new Set(pedidos.map(({ codigo }) => codigo)).size).toBe(pedidos.length);
+  });
+
   it.each([
     ["JSON inválido", "{roto"],
     ["versión desconocida", JSON.stringify({ version: 2, escenario: "demo" })],

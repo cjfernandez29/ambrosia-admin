@@ -7,7 +7,7 @@ import { coloresBloqueEtapa, colores, radios } from "@/styles";
 import { estadosVisibles, porcentajeDelMaximo, type ResumenDia } from "../dominio/dashboard";
 import { textosDashboard } from "./dashboard.textos";
 
-const ALTO_BARRAS = 160;
+const ALTO_BARRAS = 120;
 
 export function BloquesPorEstado({ porEstado }: { porEstado: ResumenDia["porEstado"] }) {
   return (
@@ -18,11 +18,11 @@ export function BloquesPorEstado({ porEstado }: { porEstado: ResumenDia["porEsta
         m: 0,
         p: 0,
         display: "grid",
-        gap: 1.5,
+        gap: 1,
         gridTemplateColumns: {
           movil: "repeat(2, minmax(0, 1fr))",
-          tablet: "repeat(3, minmax(0, 1fr))",
-          escritorio: "repeat(6, minmax(0, 1fr))",
+          tablet: "repeat(4, minmax(0, 1fr))",
+          escritorio: "repeat(7, minmax(0, 1fr))",
         },
       }}
     >
@@ -38,8 +38,9 @@ export function BloquesPorEstado({ porEstado }: { porEstado: ResumenDia["porEsta
               aria-label={textosDashboard.porEstado.verPedidos(nombre, cantidad)}
               sx={{
                 display: "grid",
+                height: "100%",
                 gap: 0.25,
-                p: 1.5,
+                p: 1.25,
                 minHeight: 80,
                 borderRadius: `${radios.tarjeta}px`,
                 backgroundColor: fondo,

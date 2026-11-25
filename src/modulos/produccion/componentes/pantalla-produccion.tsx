@@ -1,31 +1,41 @@
 "use client";
 
 import Box from "@mui/material/Box";
-import MenuItem from "@mui/material/MenuItem";
 import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import { CircleCheck, Scale, UtensilsCrossed } from "lucide-react";
 import { useState } from "react";
 import {
-  CampoTexto,
   ContenedorPantalla,
   EncabezadoConFecha,
   EstadoError,
   EstadoVacio,
+  FiltrosChips,
   TablaPaginada,
   TarjetaIndicador,
   type ColumnaTabla,
 } from "@/shared/componentes";
 import {
   TAMANO_PAGINA_PRODUCCION,
+  TIPOS_COMPONENTE,
   porcentajePreparado,
+  unidadDeComponente,
   type ComponenteProduccion,
+  type TipoComponente,
 } from "../dominio/produccion";
 import { useProduccion } from "./hooks/use-produccion";
 import { textosProduccion } from "./produccion.textos";
 
 const textos = textosProduccion;
 const TODOS = "todos";
+const OPCIONES_TIPO = [
+  { valor: TODOS, etiqueta: textos.filtro.todos },
+  ...TIPOS_COMPONENTE.map((tipo) => ({ valor: tipo, etiqueta: textos.filtro.tipos[tipo] })),
+];
+
+function esTipo(valor: string): valor is TipoComponente {
+  return (TIPOS_COMPONENTE as readonly string[]).includes(valor);
+}
 
 const columnas: ColumnaTabla<ComponenteProduccion>[] = [
   {
@@ -55,22 +65,17 @@ const columnas: ColumnaTabla<ComponenteProduccion>[] = [
     alinear: "right",
     esencial: true,
     celda: (fila) => (
-      <Box sx={{ display: "grid", justifyItems: "end" }}>
-        <Typography variant="textoTabla" component="span" sx={{ fontWeight: 800 }}>
-          {textos.tabla.gramos(fila.gramosTotales)}
-        </Typography>
-        <Typography variant="etiqueta" component="span">
-          {textos.tabla.pendientes(fila.gramosPendientes)}
-        </Typography>
-      </Box>
+      <Typography variant="textoTabla" component="span" sx={{ fontWeight: 800 }}>
+        {textos.tabla.cantidad(fila.gramosTotales, unidadDeComponente(fila.tipo))}
+      </Typography>
     ),
   },
 ];
 
 export function PantallaProduccion() {
-  const [plato, setPlato] = useState<string>(TODOS);
+  const [tipo, setTipo] = useState<string>(TODOS);
   const [pagina, setPagina] = useState(1);
-  const consulta = useProduccion({ plato: plato === TODOS ? null : plato, pagina });
+  const consulta = useProduccion({ tipo: esTipo(tipo) ? tipo : null, pagina });
   const datos = consulta.data;
 
   return (
@@ -111,29 +116,19 @@ export function PantallaProduccion() {
               detalle={textos.indicadores.detallePreparadas(porcentajePreparado(datos))}
             />
           </Box>
-          {datos.platosDelDia.length === 0 && plato === TODOS ? (
+          {datos.porcionesAPreparar === 0 ? (
             <EstadoVacio icono={Scale} titulo={textos.vacio} />
           ) : (
             <>
-              <Box sx={{ display: "flex", justifyContent: { escritorio: "flex-end" } }}>
-                <CampoTexto
-                  select
-                  label={textos.filtro.etiqueta}
-                  value={plato}
-                  onChange={(evento) => {
-                    setPlato(evento.target.value);
-                    setPagina(1);
-                  }}
-                  sx={{ minWidth: { tablet: 280 }, width: { movil: "100%", tablet: "auto" } }}
-                >
-                  <MenuItem value={TODOS}>{textos.filtro.todos}</MenuItem>
-                  {datos.platosDelDia.map((nombre) => (
-                    <MenuItem key={nombre} value={nombre}>
-                      {nombre}
-                    </MenuItem>
-                  ))}
-                </CampoTexto>
-              </Box>
+              <FiltrosChips
+                etiqueta={textos.filtro.etiqueta}
+                opciones={OPCIONES_TIPO}
+                valor={tipo}
+                onCambiar={(valor) => {
+                  setTipo(valor);
+                  setPagina(1);
+                }}
+              />
               <TablaPaginada
                 titulo={textos.tabla.titulo}
                 columnas={columnas}

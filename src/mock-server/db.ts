@@ -1,8 +1,10 @@
 import { z } from "zod";
 import {
   LONGITUD_MAXIMA_CORREO,
+  MAXIMO_CATEGORIAS,
   MAXIMO_PLATOS_POR_SECCION,
   crearErrorApi,
+  esquemaCategoriaPlatoDto,
   esquemaClienteFichaDto,
   esquemaComentarioClienteDto,
   esquemaConfiguracionDto,
@@ -17,7 +19,7 @@ import {
 } from "@/api";
 import { env, esquemaNombreEscenarioMock } from "@/shared/config/env";
 import { crearAlmacenamientoValidado } from "@/shared/infraestructura/local-storage";
-import { ESCENARIOS } from "./scenarios";
+import { ESCENARIOS, renovarDiaDemo } from "./scenarios";
 import { clonar } from "./utils";
 
 export const CLAVE_DB = "ambrosia-admin:servidor-mock:v1";
@@ -41,12 +43,7 @@ export const esquemaEntradaMenuDb = z.object({ platoId: esquemaId, activo: z.boo
 
 const esquemaListaMenuDb = z.array(esquemaEntradaMenuDb).max(MAXIMO_PLATOS_POR_SECCION);
 
-export const esquemaMenuDiaDb = z.object({
-  almuerzos: esquemaListaMenuDb,
-  carbohidratos: esquemaListaMenuDb,
-  ensaladas: esquemaListaMenuDb,
-  bebidas: esquemaListaMenuDb,
-});
+export const esquemaMenuDiaDb = z.record(esquemaId, esquemaListaMenuDb);
 
 export const esquemaClienteDb = esquemaClienteFichaDto.omit({ imc: true }).extend({
   comentarios: z.array(esquemaComentarioClienteDto).max(500),
@@ -79,6 +76,7 @@ export const esquemaDb = z
     usuariosEquipo: z.array(esquemaUsuarioEquipoDb).max(MAXIMO_USUARIOS_EQUIPO),
     sesion: esquemaSesionDb.nullable(),
     configuracion: esquemaConfiguracionDto,
+    categoriasPlato: z.array(esquemaCategoriaPlatoDto).min(1).max(MAXIMO_CATEGORIAS),
     platos: z.array(esquemaPlatoCatalogoDto).max(MAXIMO_PLATOS),
     menusDelDia: z.record(esquemaDiaIso, esquemaMenuDiaDb),
     clientes: z.array(esquemaClienteDb).max(MAXIMO_CLIENTES),
@@ -92,6 +90,13 @@ export const esquemaDb = z
     const correos = new Set(db.usuariosEquipo.map(({ correo }) => correo));
     if (ids.size !== db.usuariosEquipo.length || correos.size !== db.usuariosEquipo.length) {
       contexto.addIssue({ code: "custom", path: ["usuariosEquipo"], message: "Duplicados" });
+    }
+    if (new Set(db.categoriasPlato.map(({ id }) => id)).size !== db.categoriasPlato.length) {
+      contexto.addIssue({ code: "custom", path: ["categoriasPlato"], message: "Duplicados" });
+    }
+    const idsCategorias = new Set(db.categoriasPlato.map(({ id }) => id));
+    if (db.platos.some(({ categoria }) => !idsCategorias.has(categoria))) {
+      contexto.addIssue({ code: "custom", path: ["platos"], message: "Categoría inexistente" });
     }
     const idsPlatos = new Set(db.platos.map(({ id }) => id));
     const codigosPlatos = new Set(db.platos.map(({ codigo }) => codigo));
@@ -122,7 +127,14 @@ let estado: Db | null = null;
 
 function iniciar(): Db {
   const persistida = almacen.leer();
-  if (persistida) return persistida;
+  if (persistida) {
+    const candidata = renovarDiaDemo(persistida);
+    if (candidata === persistida) return persistida;
+    const renovada = esquemaDb.safeParse(candidata);
+    if (!renovada.success) return persistida;
+    almacen.guardar(renovada.data);
+    return renovada.data;
+  }
   const inicial = esquemaDb.parse(ESCENARIOS[env.escenarioMock]());
   almacen.guardar(inicial);
   return inicial;

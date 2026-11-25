@@ -7,7 +7,7 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { useDispositivo } from "../hooks/use-dispositivo";
 import { colores, radios, sombras } from "@/styles";
 import { Paginacion, type PropsPaginacion } from "./paginacion";
@@ -27,6 +27,8 @@ export interface PropsTablaPaginada<F> {
   claveFila: (fila: F) => string;
   textoVacio: string;
   paginacion?: PropsPaginacion;
+  alPulsarFila?: (fila: F) => void;
+  etiquetaFila?: (fila: F) => string;
 }
 
 export function TablaPaginada<F>({
@@ -36,6 +38,8 @@ export function TablaPaginada<F>({
   claveFila,
   textoVacio,
   paginacion,
+  alPulsarFila,
+  etiquetaFila,
 }: PropsTablaPaginada<F>) {
   const esMovil = useDispositivo() === "movil";
   const visibles = esMovil ? columnas.filter((columna) => columna.esencial) : columnas;
@@ -76,7 +80,31 @@ export function TablaPaginada<F>({
               </TableRow>
             ) : (
               filas.map((fila) => (
-                <TableRow key={claveFila(fila)} hover>
+                <TableRow
+                  key={claveFila(fila)}
+                  hover
+                  {...(alPulsarFila
+                    ? {
+                        tabIndex: 0,
+                        "aria-label": etiquetaFila?.(fila),
+                        onClick: () => alPulsarFila(fila),
+                        onKeyDown: (evento: KeyboardEvent<HTMLTableRowElement>) => {
+                          if (evento.target !== evento.currentTarget) return;
+                          if (evento.key === "Enter" || evento.key === " ") {
+                            evento.preventDefault();
+                            alPulsarFila(fila);
+                          }
+                        },
+                        sx: {
+                          cursor: "pointer",
+                          "&:focus-visible": {
+                            outline: `3px solid ${colores.verdeHoja}`,
+                            outlineOffset: -3,
+                          },
+                        },
+                      }
+                    : {})}
+                >
                   {visibles.map((columna) => (
                     <TableCell key={columna.id} align={columna.alinear ?? "left"}>
                       {columna.celda(fila)}

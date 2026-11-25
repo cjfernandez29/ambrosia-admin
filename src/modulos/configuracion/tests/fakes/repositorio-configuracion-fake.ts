@@ -23,6 +23,13 @@ export interface RepositorioConfiguracionFake extends RepositorioConfiguracion {
   llamadas: string[];
 }
 
+function conIds<T extends { id?: string | undefined }>(
+  items: readonly T[],
+  prefijo: string,
+): (T & { id: string })[] {
+  return items.map((item, indice) => ({ ...item, id: item.id ?? `${prefijo}-nuevo-${indice}` }));
+}
+
 export function crearRepositorioConfiguracionFake(
   inicial: Configuracion = crearConfiguracionDePrueba(),
 ): RepositorioConfiguracionFake {
@@ -40,17 +47,22 @@ export function crearRepositorioConfiguracionFake(
     },
     async guardarFranjas(franjas) {
       fake.llamadas.push("franjas");
-      fake.guardada = { ...fake.guardada, franjas: [...franjas] };
+      fake.guardada = { ...fake.guardada, franjas: conIds(franjas, "franja") };
       return fake.guardada;
     },
     async guardarZonas(zonas) {
       fake.llamadas.push("zonas");
-      fake.guardada = { ...fake.guardada, zonas: [...zonas] };
+      fake.guardada = { ...fake.guardada, zonas: conIds(zonas, "zona") };
+      return fake.guardada;
+    },
+    async guardarPuntosRecojo(puntosRecojo) {
+      fake.llamadas.push("puntos");
+      fake.guardada = { ...fake.guardada, puntosRecojo: conIds(puntosRecojo, "recojo") };
       return fake.guardada;
     },
     async guardarMetodosPago(metodosPago) {
       fake.llamadas.push("metodos");
-      fake.guardada = { ...fake.guardada, metodosPago: [...metodosPago] };
+      fake.guardada = { ...fake.guardada, metodosPago: conIds(metodosPago, "metodo") };
       return fake.guardada;
     },
   };

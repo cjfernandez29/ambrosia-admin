@@ -76,17 +76,26 @@ describe("PantallaAsignarEntregas", () => {
     expect(await screen.findByText(asignar.contador(1))).toBeInTheDocument();
   });
 
-  it("Escape cierra la ventana sin asignar y un pedido sin dirección avisa", async () => {
+  it("cada tarjeta muestra solo el botón de su tipo de entrega", async () => {
+    renderizarConProveedores(<PantallaAsignarEntregas />);
+    await screen.findByText(asignar.contador(2));
+    expect(screen.getByRole("button", { name: /Entrega directa AM-0414/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Delivery AM-0414/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Delivery AM-0415/ })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Entrega directa AM-0415/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("Escape cierra la ventana sin asignar", async () => {
     const { usuario } = renderizarConProveedores(<PantallaAsignarEntregas />);
     await screen.findByText(asignar.contador(2));
-    await usuario.click(screen.getByRole("button", { name: /Delivery AM-0414/ }));
-    const ventana = await screen.findByRole("dialog", { name: asignar.ventana.titulo });
-    expect(within(ventana).getByText(asignar.ventana.sinDireccion)).toBeInTheDocument();
-    await usuario.click(await within(ventana).findByRole("radio", { name: "Pedro Silva" }));
-    expect(within(ventana).getByRole("button", { name: asignar.ventana.asignar })).toBeDisabled();
+    const estadoInicial = estadoDe("pedido-am-0415");
+    await usuario.click(screen.getByRole("button", { name: /Delivery AM-0415/ }));
+    await screen.findByRole("dialog", { name: asignar.ventana.titulo });
     await usuario.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(estadoDe("pedido-am-0414")).toBe("listo_para_recoger");
+    expect(estadoDe("pedido-am-0415")).toBe(estadoInicial);
   });
 
   it("si otra persona ya resolvió el pedido muestra el error y refresca", async () => {

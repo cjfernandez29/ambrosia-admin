@@ -1,128 +1,94 @@
 import { z } from "zod";
 import { esquemaConsultaPagina, esquemaId, esquemaKcal } from "./comun.contrato";
 
-export const CATEGORIAS_PLATO = ["plato", "carbohidrato", "ensalada", "bebida", "postre"] as const;
+export const IDS_CATEGORIAS_BASE = ["plato", "carbohidrato", "ensalada", "bebida"] as const;
 export const UNIDADES_PLATO = ["g", "ml"] as const;
-export const MAXIMO_COMPONENTES = 20;
-export const MAXIMO_INTERCAMBIOS = 20;
-export const MAXIMO_INGREDIENTES = 30;
-export const MAXIMO_ALERGENOS = 12;
-export const GRAMOS_MAXIMOS_COMPONENTE = 2000;
-export const KCAL_CLIENTE_MINIMAS = 200;
-export const KCAL_CLIENTE_MAXIMAS = 2500;
+export const CANTIDAD_BASE_PLATO = 100;
+export const KCAL_POR_GRAMO = { proteina: 4, carbohidratos: 4, grasa: 9 } as const;
+export const MAXIMO_CATEGORIAS = 30;
+export const MAXIMO_PORCION_FIJA = 5000;
 
-export const esquemaCategoriaPlatoDto = z.enum(CATEGORIAS_PLATO);
+export const esquemaIdCategoriaPlatoDto = esquemaId;
+export const esquemaUnidadPlatoDto = z.enum(UNIDADES_PLATO);
 
-const esquemaTextoCorto = z.string().trim().min(1).max(60);
-const esquemaNutrientePor100g = z.number().min(0).max(100);
-
-export const esquemaComponenteEntradaDto = z.object({
-  nombre: z.string().trim().min(2).max(60),
-  gramos: z.number().int().min(1).max(GRAMOS_MAXIMOS_COMPONENTE),
-  kcalPor100g: z.number().min(0).max(900),
-  proteinaPor100g: esquemaNutrientePor100g,
-  carbohidratosPor100g: esquemaNutrientePor100g,
-  grasaPor100g: esquemaNutrientePor100g,
+export const esquemaCategoriaPlatoDto = z.object({
+  id: esquemaIdCategoriaPlatoDto,
+  nombre: z.string().trim().min(2).max(40),
+  unidad: esquemaUnidadPlatoDto,
+  base: z.boolean(),
 });
 
-export const esquemaComponenteDto = esquemaComponenteEntradaDto.extend({
-  kcal: esquemaKcal,
-  proteinaG: z.number().int().min(0).max(5000),
-  carbohidratosG: z.number().int().min(0).max(5000),
-  grasaG: z.number().int().min(0).max(5000),
+export const esquemaCrearCategoriaPlatoDto = z.object({
+  nombre: z.string().trim().min(2).max(40),
+  unidad: esquemaUnidadPlatoDto,
 });
 
-export const esquemaIntercambioDto = z.object({
-  de: esquemaTextoCorto,
-  a: esquemaTextoCorto,
-});
+export const esquemaEditarCategoriaPlatoDto = esquemaCrearCategoriaPlatoDto;
 
-export const esquemaTotalesPlatoDto = z.object({
-  kcal: esquemaKcal,
-  proteinaG: z.number().int().min(0).max(10000),
-  carbohidratosG: z.number().int().min(0).max(10000),
-  grasaG: z.number().int().min(0).max(10000),
-});
+export const esquemaPorcionFijaDto = z.number().int().min(1).max(MAXIMO_PORCION_FIJA).nullable();
 
-const esquemaListaTexto = (maximo: number) => z.array(esquemaTextoCorto).max(maximo).default([]);
+const esquemaGramosMacro = z
+  .number()
+  .min(0)
+  .max(CANTIDAD_BASE_PLATO)
+  .refine((valor) => Number.isInteger(valor * 10));
 
 export const esquemaGuardarPlatoDto = z
   .object({
     nombre: z.string().trim().min(2).max(80),
-    categoria: esquemaCategoriaPlatoDto,
+    servicio: z.literal("almuerzo"),
+    categoria: esquemaIdCategoriaPlatoDto,
     precioCentimos: z.number().int().min(1).max(100000),
-    ingredientes: esquemaListaTexto(MAXIMO_INGREDIENTES),
-    alergenos: esquemaListaTexto(MAXIMO_ALERGENOS),
-    componentes: z.array(esquemaComponenteEntradaDto).min(1).max(MAXIMO_COMPONENTES),
-    intercambios: z.array(esquemaIntercambioDto).max(MAXIMO_INTERCAMBIOS).default([]),
+    porcionFija: esquemaPorcionFijaDto.default(null),
+    proteinaG: esquemaGramosMacro,
+    carbohidratosG: esquemaGramosMacro,
+    grasaG: esquemaGramosMacro,
   })
-  .superRefine((plato, contexto) => {
-    const nombres = new Set(plato.componentes.map(({ nombre }) => nombre.toLowerCase()));
-    if (nombres.size !== plato.componentes.length) {
-      contexto.addIssue({
-        code: "custom",
-        path: ["componentes"],
-        message: "Hay componentes repetidos.",
-      });
-    }
-    plato.intercambios.forEach((intercambio, indice) => {
-      if (!nombres.has(intercambio.de.toLowerCase())) {
-        contexto.addIssue({
-          code: "custom",
-          path: ["intercambios", indice, "de"],
-          message: "El componente a cambiar no existe en el plato.",
-        });
-      }
-    });
-  });
+  .refine(
+    ({ proteinaG, carbohidratosG, grasaG }) =>
+      proteinaG + carbohidratosG + grasaG <= CANTIDAD_BASE_PLATO,
+    { path: ["grasaG"], message: "La suma de macros no puede pasar de 100 g." },
+  );
+
+export const esquemaTotalesPlatoDto = z.object({
+  kcal: esquemaKcal,
+  proteinaG: z.number().min(0).max(CANTIDAD_BASE_PLATO),
+  carbohidratosG: z.number().min(0).max(CANTIDAD_BASE_PLATO),
+  grasaG: z.number().min(0).max(CANTIDAD_BASE_PLATO),
+  proteinaKcal: esquemaKcal,
+  carbohidratosKcal: esquemaKcal,
+  grasaKcal: esquemaKcal,
+});
 
 export const esquemaPlatoCatalogoDto = z.object({
   id: esquemaId,
   codigo: z.string().regex(/^PLA\d{3,}$/),
   nombre: z.string().trim().min(2).max(80),
-  categoria: esquemaCategoriaPlatoDto,
+  categoria: esquemaIdCategoriaPlatoDto,
   servicio: z.literal("almuerzo"),
-  cantidadBase: z.number().int().min(0).max(20000),
-  unidad: z.enum(UNIDADES_PLATO),
+  cantidadBase: z.literal(CANTIDAD_BASE_PLATO),
+  unidad: esquemaUnidadPlatoDto,
   precioCentimos: z.number().int().min(1).max(100000),
-  ingredientes: z.array(esquemaTextoCorto).max(MAXIMO_INGREDIENTES),
-  alergenos: z.array(esquemaTextoCorto).max(MAXIMO_ALERGENOS),
-  componentes: z.array(esquemaComponenteDto).min(1).max(MAXIMO_COMPONENTES),
-  intercambios: z.array(esquemaIntercambioDto).max(MAXIMO_INTERCAMBIOS),
+  porcionFija: esquemaPorcionFijaDto.default(null),
   totales: esquemaTotalesPlatoDto,
+});
+
+export const esquemaSiguienteCodigoPlatoDto = z.object({
+  codigo: z.string().regex(/^PLA\d{3,}$/),
 });
 
 export const esquemaConsultaPlatosDto = esquemaConsultaPagina.extend({
-  categoria: esquemaCategoriaPlatoDto.optional(),
+  categoria: esquemaIdCategoriaPlatoDto.optional(),
   q: z.string().trim().max(80).optional(),
 });
 
-export const esquemaPrevisualizarPlatoDto = z.object({
-  kcalCliente: z.number().int().min(KCAL_CLIENTE_MINIMAS).max(KCAL_CLIENTE_MAXIMAS),
-  kcalBebida: z.number().int().min(0).max(1000).default(0),
-  componentes: z.array(esquemaComponenteEntradaDto).min(1).max(MAXIMO_COMPONENTES),
-});
-
-export const esquemaPorcionClienteDto = z.object({
-  kcalCliente: z.number().int(),
-  kcalBebida: z.number().int(),
-  componentes: z.array(z.object({ nombre: z.string(), gramos: z.number().int().min(0) })),
-});
-
-export const esquemaPreviaPlatoDto = z.object({
-  componentes: z.array(esquemaComponenteDto),
-  totales: esquemaTotalesPlatoDto,
-  porcion: esquemaPorcionClienteDto,
-});
-
+export type IdCategoriaPlatoDto = z.infer<typeof esquemaIdCategoriaPlatoDto>;
+export type UnidadPlatoDto = z.infer<typeof esquemaUnidadPlatoDto>;
 export type CategoriaPlatoDto = z.infer<typeof esquemaCategoriaPlatoDto>;
-export type ComponenteEntradaDto = z.infer<typeof esquemaComponenteEntradaDto>;
-export type ComponenteDto = z.infer<typeof esquemaComponenteDto>;
-export type IntercambioDto = z.infer<typeof esquemaIntercambioDto>;
+export type CrearCategoriaPlatoDto = z.input<typeof esquemaCrearCategoriaPlatoDto>;
+export type EditarCategoriaPlatoDto = z.input<typeof esquemaEditarCategoriaPlatoDto>;
 export type TotalesPlatoDto = z.infer<typeof esquemaTotalesPlatoDto>;
 export type GuardarPlatoDto = z.input<typeof esquemaGuardarPlatoDto>;
 export type PlatoCatalogoDto = z.infer<typeof esquemaPlatoCatalogoDto>;
+export type SiguienteCodigoPlatoDto = z.infer<typeof esquemaSiguienteCodigoPlatoDto>;
 export type ConsultaPlatosDto = z.input<typeof esquemaConsultaPlatosDto>;
-export type PrevisualizarPlatoDto = z.input<typeof esquemaPrevisualizarPlatoDto>;
-export type PorcionClienteDto = z.infer<typeof esquemaPorcionClienteDto>;
-export type PreviaPlatoDto = z.infer<typeof esquemaPreviaPlatoDto>;

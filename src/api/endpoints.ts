@@ -12,6 +12,10 @@ export const ENDPOINTS = {
     guardarPedidos: { metodo: "PUT", ruta: `${PREFIJO_ADMIN}/configuracion/pedidos` },
     guardarFranjas: { metodo: "PUT", ruta: `${PREFIJO_ADMIN}/configuracion/franjas` },
     guardarZonas: { metodo: "PUT", ruta: `${PREFIJO_ADMIN}/configuracion/zonas` },
+    guardarPuntosRecojo: {
+      metodo: "PUT",
+      ruta: `${PREFIJO_ADMIN}/configuracion/puntos-recojo`,
+    },
     guardarMetodosPago: { metodo: "PUT", ruta: `${PREFIJO_ADMIN}/configuracion/metodos-pago` },
   },
   platos: {
@@ -19,7 +23,14 @@ export const ENDPOINTS = {
     obtener: { metodo: "GET", ruta: `${PREFIJO_ADMIN}/platos/{id}` },
     crear: { metodo: "POST", ruta: `${PREFIJO_ADMIN}/platos` },
     editar: { metodo: "PUT", ruta: `${PREFIJO_ADMIN}/platos/{id}` },
-    previsualizar: { metodo: "POST", ruta: `${PREFIJO_ADMIN}/platos/previa` },
+    eliminar: { metodo: "DELETE", ruta: `${PREFIJO_ADMIN}/platos/{id}` },
+    siguienteCodigo: { metodo: "GET", ruta: `${PREFIJO_ADMIN}/platos/siguiente-codigo` },
+  },
+  categoriasPlato: {
+    listar: { metodo: "GET", ruta: `${PREFIJO_ADMIN}/categorias-plato` },
+    crear: { metodo: "POST", ruta: `${PREFIJO_ADMIN}/categorias-plato` },
+    editar: { metodo: "PUT", ruta: `${PREFIJO_ADMIN}/categorias-plato/{id}` },
+    eliminar: { metodo: "DELETE", ruta: `${PREFIJO_ADMIN}/categorias-plato/{id}` },
   },
   menuDelDia: {
     obtener: { metodo: "GET", ruta: `${PREFIJO_ADMIN}/menu-del-dia` },
@@ -62,6 +73,7 @@ export const ENDPOINTS = {
   },
   entregas: {
     listos: { metodo: "GET", ruta: `${PREFIJO_ADMIN}/entregas/listos` },
+    asignados: { metodo: "GET", ruta: `${PREFIJO_ADMIN}/entregas/asignados` },
     repartidores: { metodo: "GET", ruta: `${PREFIJO_ADMIN}/repartidores` },
     entregaDirecta: { metodo: "POST", ruta: `${PREFIJO_ADMIN}/entregas/{id}/entrega-directa` },
     asignar: { metodo: "POST", ruta: `${PREFIJO_ADMIN}/entregas/{id}/asignar` },
@@ -77,5 +89,8 @@ export const ENDPOINTS = {
     crear: { metodo: "POST", ruta: `${PREFIJO_ADMIN}/usuarios` },
     editar: { metodo: "PUT", ruta: `${PREFIJO_ADMIN}/usuarios/{id}` },
     cambiarEstado: { metodo: "PATCH", ruta: `${PREFIJO_ADMIN}/usuarios/{id}/estado` },
+  },
+  cuenta: {
+    cambiarContrasena: { metodo: "PUT", ruta: `${PREFIJO_ADMIN}/me/contrasena` },
   },
 } as const;

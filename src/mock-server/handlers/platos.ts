@@ -3,30 +3,48 @@ import {
   esquemaConsultaPlatosDto,
   esquemaGuardarPlatoDto,
   esquemaId,
-  esquemaPrevisualizarPlatoDto,
+  type CategoriaPlatoDto,
   type PaginaDto,
   type PlatoCatalogoDto,
-  type PreviaPlatoDto,
+  type SiguienteCodigoPlatoDto,
 } from "@/api";
-import {
-  calcularComponente,
-  calcularPorcionEnGramos,
-  calcularTotales,
-  construirPlatoCatalogo,
-  siguienteCodigoPlato,
-} from "../calculos/plato";
+import { claveDiaLima } from "@/shared/utils/dates";
+import { construirPlatoCatalogo, siguienteCodigoPlato } from "../calculos/plato";
 import { escribirDb, leerDb, type Db } from "../db";
 import { exigirRol } from "../reglas/permisos";
-import { generarId, normalizarTexto, paginar, validarEntrada } from "../utils";
+import { ahora, generarId, normalizarTexto, paginar, validarEntrada } from "../utils";
 
 const ROLES = ["administrador"] as const;
 const MENSAJE_NOMBRE_REPETIDO = "Ya existe un plato con ese nombre en la categoría.";
+const MENSAJE_CATEGORIA_INEXISTENTE = "La categoría no existe.";
+const MENSAJE_EN_MENU = "El plato está en el menú del día. Quítalo del menú antes de eliminarlo.";
+
+function estaEnMenuVigente(db: Db, platoId: string): boolean {
+  const hoy = claveDiaLima(ahora());
+  return Object.entries(db.menusDelDia).some(
+    ([dia, secciones]) =>
+      dia >= hoy &&
+      Object.values(secciones).some((entradas) =>
+        (entradas ?? []).some((entrada) => entrada.platoId === platoId),
+      ),
+  );
+}
 
 function buscarPlato(db: Db, id: unknown): PlatoCatalogoDto {
   const idValido = validarEntrada(esquemaId, id);
   const plato = db.platos.find((candidato) => candidato.id === idValido);
   if (!plato) throw crearErrorApi("NO_ENCONTRADO", "El plato no existe.");
   return plato;
+}
+
+function buscarCategoria(db: Db, id: string): CategoriaPlatoDto {
+  const categoria = db.categoriasPlato.find((candidata) => candidata.id === id);
+  if (!categoria) {
+    throw crearErrorApi("REGLA_NEGOCIO", MENSAJE_CATEGORIA_INEXISTENTE, {
+      categoria: MENSAJE_CATEGORIA_INEXISTENTE,
+    });
+  }
+  return categoria;
 }
 
 function exigirNombreLibre(db: Db, nombre: string, categoria: string, ignorarId?: string): void {
@@ -66,15 +84,23 @@ export const handlerPlatos = {
     return buscarPlato(db, id);
   },
 
+  siguienteCodigo(): SiguienteCodigoPlatoDto {
+    const db = leerDb();
+    exigirRol(db, ROLES);
+    return { codigo: siguienteCodigoPlato(db.platos.map(({ codigo }) => codigo)) };
+  },
+
   crear(entrada: unknown): PlatoCatalogoDto {
     exigirRol(leerDb(), ROLES);
     const datos = validarEntrada(esquemaGuardarPlatoDto, entrada);
     const db = leerDb();
+    const categoria = buscarCategoria(db, datos.categoria);
     exigirNombreLibre(db, datos.nombre, datos.categoria);
     const plato = construirPlatoCatalogo(
       generarId("plato"),
       siguienteCodigoPlato(db.platos.map(({ codigo }) => codigo)),
       datos,
+      categoria.unidad,
     );
     escribirDb((actual) => ({ ...actual, platos: [...actual.platos, plato] }));
     return plato;
@@ -85,8 +111,9 @@ export const handlerPlatos = {
     const datos = validarEntrada(esquemaGuardarPlatoDto, entrada);
     const db = leerDb();
     const existente = buscarPlato(db, id);
+    const categoria = buscarCategoria(db, datos.categoria);
     exigirNombreLibre(db, datos.nombre, datos.categoria, existente.id);
-    const plato = construirPlatoCatalogo(existente.id, existente.codigo, datos);
+    const plato = construirPlatoCatalogo(existente.id, existente.codigo, datos, categoria.unidad);
     escribirDb((actual) => ({
       ...actual,
       platos: actual.platos.map((candidato) => (candidato.id === plato.id ? plato : candidato)),
@@ -94,14 +121,14 @@ export const handlerPlatos = {
     return plato;
   },
 
-  previsualizar(entrada: unknown): PreviaPlatoDto {
+  eliminar(id: unknown): void {
     exigirRol(leerDb(), ROLES);
-    const datos = validarEntrada(esquemaPrevisualizarPlatoDto, entrada);
-    const componentes = datos.componentes.map(calcularComponente);
-    return {
-      componentes,
-      totales: calcularTotales(componentes),
-      porcion: calcularPorcionEnGramos(componentes, datos.kcalCliente, datos.kcalBebida),
-    };
+    const db = leerDb();
+    const plato = buscarPlato(db, id);
+    if (estaEnMenuVigente(db, plato.id)) throw crearErrorApi("CONFLICTO", MENSAJE_EN_MENU);
+    escribirDb((actual) => ({
+      ...actual,
+      platos: actual.platos.filter((candidato) => candidato.id !== plato.id),
+    }));
   },
 };

@@ -14,7 +14,6 @@ export interface PagoPendiente {
   plato: string;
   metodo: MetodoPago;
   montoCentimos: number;
-  numeroOperacion: string | null;
   capturaUrl: string | null;
 }
 

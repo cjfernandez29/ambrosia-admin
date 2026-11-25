@@ -12,7 +12,7 @@ Dejar el admin listo para conectarse al backend: recorridos completos por rol, a
 - Recorridos con teclado y lector de pantalla de cada pantalla.
 - Revisión en 375, 768, 1280 y 1536 px.
 - `X-Robots-Tag: noindex, nofollow` en `next.config.ts`.
-- Herramienta de demo "Reiniciar datos" (solo con mocks, solo administrador).
+- Herramienta de demo "Reiniciar datos" (solo con mocks, solo administrador). Se quitó en la SPEC 23.
 - Borrar piezas de `shared/` que ninguna pantalla usa.
 - `README.md` final (variables, escenario, usuarios de demo) y `src/api/README.md`.
 - `pnpm audit`, revisión de dependencias, revisión de `// TODO:` (cada uno apunta a una sección de `BACKEND.md`).

@@ -4,7 +4,7 @@ import type { Db, PedidoDb } from "../db";
 import { calcularEtapa } from "../reglas/estados-pedido";
 
 export const FRANJA_INMEDIATA = "Inmediata";
-export const MAXIMO_PLATOS_MAS_PEDIDOS = 5;
+export const MAXIMO_PLATOS_MAS_PEDIDOS = 4;
 
 function minutosDeFranja(franja: string): number {
   const coincidencia = /^(\d{1,2}):(\d{2})/.exec(franja);

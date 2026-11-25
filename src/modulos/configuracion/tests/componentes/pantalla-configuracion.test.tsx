@@ -75,6 +75,121 @@ describe("PantallaConfiguracion", () => {
     );
   });
 
+  it("agrega una franja nueva y quita otra", async () => {
+    const { usuario } = renderizarConProveedores(<PantallaConfiguracion />);
+    const grupo = await screen.findByRole("group", { name: textos.franjas.titulo });
+    await usuario.click(within(grupo).getByRole("button", { name: textos.franjas.agregar }));
+    expect(within(grupo).getByLabelText(textos.franjas.inicioDeNueva(1))).toHaveValue("14:30");
+    expect(within(grupo).getByLabelText(textos.franjas.finDeNueva(1))).toHaveValue("15:00");
+    await usuario.click(
+      within(grupo).getByRole("button", { name: textos.franjas.quitar("2:00 – 2:30") }),
+    );
+    await usuario.click(within(grupo).getByRole("button", { name: textos.guardar }));
+    await waitFor(() =>
+      expect(servidorMock.configuracion.obtener().franjas.map(({ inicio }) => inicio)).toEqual([
+        "12:00",
+        "12:30",
+        "13:00",
+        "13:30",
+        "14:30",
+      ]),
+    );
+  });
+
+  it("marca el error en la fila de la franja nueva", async () => {
+    const { usuario } = renderizarConProveedores(<PantallaConfiguracion />);
+    const grupo = await screen.findByRole("group", { name: textos.franjas.titulo });
+    await usuario.click(within(grupo).getByRole("button", { name: textos.franjas.agregar }));
+    const fin = within(grupo).getByLabelText(textos.franjas.finDeNueva(1));
+    await usuario.clear(fin);
+    await usuario.type(fin, "14:00");
+    await usuario.click(within(grupo).getByRole("button", { name: textos.guardar }));
+    expect(await within(grupo).findAllByText(/terminar después de empezar/i)).not.toHaveLength(0);
+  });
+
+  it("agrega una zona con su costo y quita otra", async () => {
+    const { usuario } = renderizarConProveedores(<PantallaConfiguracion />);
+    const grupo = await screen.findByRole("group", { name: textos.zonas.titulo });
+    await usuario.click(within(grupo).getByRole("button", { name: textos.zonas.agregar }));
+    await usuario.type(within(grupo).getByLabelText(textos.zonas.nombreDeNueva(1)), "Lambayeque");
+    await usuario.type(within(grupo).getByLabelText(textos.zonas.costoDe("Lambayeque")), "9");
+    await usuario.click(
+      within(grupo).getByRole("button", { name: textos.zonas.quitar("La Victoria") }),
+    );
+    await usuario.click(within(grupo).getByRole("button", { name: textos.guardar }));
+    await waitFor(() =>
+      expect(servidorMock.configuracion.obtener().zonas.map(({ nombre }) => nombre)).toEqual([
+        "Chiclayo (cercado)",
+        "José Leonardo Ortiz",
+        "Lambayeque",
+      ]),
+    );
+    expect(servidorMock.configuracion.obtener().zonas[2]?.costoCentimos).toBe(900);
+  });
+
+  it("edita, agrega y quita puntos de recojo", async () => {
+    const { usuario } = renderizarConProveedores(<PantallaConfiguracion />);
+    const grupo = await screen.findByRole("group", { name: textos.puntosRecojo.titulo });
+    const direccion = within(grupo).getByLabelText(textos.puntosRecojo.direccionDe(1));
+    await usuario.clear(direccion);
+    await usuario.type(direccion, "Av. Balta 123");
+    await usuario.click(within(grupo).getByRole("button", { name: textos.puntosRecojo.quitar(3) }));
+    await usuario.click(within(grupo).getByRole("button", { name: textos.puntosRecojo.quitar(2) }));
+    await usuario.click(within(grupo).getByRole("button", { name: textos.puntosRecojo.agregar }));
+    await usuario.type(within(grupo).getByLabelText(textos.puntosRecojo.nombreDe(2)), "Mercado");
+    await usuario.type(
+      within(grupo).getByLabelText(textos.puntosRecojo.direccionDe(2)),
+      "Calle Arica 200",
+    );
+    await usuario.click(within(grupo).getByRole("button", { name: textos.guardar }));
+    await waitFor(() =>
+      expect(useAvisos.getState().actual?.texto).toBe(textos.puntosRecojo.avisoGuardado),
+    );
+    expect(servidorMock.configuracion.obtener().puntosRecojo).toMatchObject([
+      { nombre: "Local Ambrosía · Centro", direccion: "Av. Balta 123", estado: "activo" },
+      { nombre: "Mercado", direccion: "Calle Arica 200", estado: "activo" },
+    ]);
+  });
+
+  it("no deja quitar el único punto de recojo", async () => {
+    const { usuario } = renderizarConProveedores(<PantallaConfiguracion />);
+    const grupo = await screen.findByRole("group", { name: textos.puntosRecojo.titulo });
+    await usuario.click(within(grupo).getByRole("button", { name: textos.puntosRecojo.quitar(3) }));
+    await usuario.click(within(grupo).getByRole("button", { name: textos.puntosRecojo.quitar(2) }));
+    expect(
+      within(grupo).getByRole("button", { name: textos.puntosRecojo.quitar(1) }),
+    ).toBeDisabled();
+  });
+
+  it("agrega un método de pago y quita otro", async () => {
+    const { usuario } = renderizarConProveedores(<PantallaConfiguracion />);
+    const grupo = await screen.findByRole("group", { name: textos.metodosPago.titulo });
+    await usuario.click(within(grupo).getByRole("button", { name: textos.metodosPago.agregar }));
+    await usuario.type(within(grupo).getByLabelText(textos.metodosPago.nombreDeNuevo(1)), "Tunki");
+    await usuario.type(
+      within(grupo).getByLabelText(textos.metodosPago.notaDeNuevo(1)),
+      "Pago con captura.",
+    );
+    await usuario.click(
+      within(grupo).getByRole("button", { name: textos.metodosPago.quitar("Plin") }),
+    );
+    await usuario.click(within(grupo).getByRole("button", { name: textos.guardar }));
+    await waitFor(() =>
+      expect(servidorMock.configuracion.obtener().metodosPago.map(({ nombre }) => nombre)).toEqual([
+        "Yape",
+        "Transferencia",
+        "Tunki",
+      ]),
+    );
+  });
+
+  it("ya no muestra el bloque de datos de demostración", async () => {
+    renderizarConProveedores(<PantallaConfiguracion />);
+    await screen.findByRole("heading", { name: textos.metodosPago.titulo });
+    expect(screen.queryByRole("heading", { name: /datos de demostración/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /reiniciar datos/i })).toBeNull();
+  });
+
   it("valida que la hora de fin sea posterior a la de inicio", async () => {
     const { usuario } = renderizarConProveedores(<PantallaConfiguracion />);
     const grupo = await screen.findByRole("group", { name: textos.pedidos.titulo });
@@ -96,6 +211,6 @@ describe("PantallaConfiguracion", () => {
     simularAncho(ancho);
     renderizarConProveedores(<PantallaConfiguracion />);
     expect(await screen.findByRole("heading", { name: textos.zonas.titulo })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: textos.guardar })).toHaveLength(4);
+    expect(screen.getAllByRole("button", { name: textos.guardar })).toHaveLength(5);
   });
 });

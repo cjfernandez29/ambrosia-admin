@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { esErrorApi, esquemaContadoresDto, esquemaResumenDiaDto } from "@/api";
 import { reiniciarServidorMock, servidorMock } from "@/mock-server";
+import { escribirDb } from "@/mock-server/db";
 import { fijarAhora } from "@/mock-server/utils";
 
 const dashboard = servidorMock.dashboard;
@@ -87,6 +88,25 @@ describe("handlerDashboard", () => {
         { plato: "Estofado de pollo", cantidad: 3 },
         { plato: "Lomo saltado", cantidad: 3 },
       ]);
+    });
+
+    it("devuelve como máximo 4 platos aunque se hayan pedido más", () => {
+      const { dia } = dashboard.resumen({});
+      escribirDb((db) => {
+        const extras = db.pedidos
+          .filter((pedido) => pedido.dia === dia)
+          .slice(0, 3)
+          .map((pedido, indice) => ({
+            ...pedido,
+            id: `pedido-extra-${indice}`,
+            codigo: `AM-990${indice}`,
+            plato: { ...pedido.plato, nombre: `Plato extra ${indice}` },
+          }));
+        return { ...db, pedidos: [...db.pedidos, ...extras] };
+      });
+      const { platosMasPedidos } = dashboard.resumen({});
+      expect(platosMasPedidos).toHaveLength(4);
+      expect(platosMasPedidos[0]).toEqual({ plato: "Pescado a la plancha", cantidad: 4 });
     });
 
     it("confirmar un pago sube las ventas y baja los pagos por confirmar", () => {

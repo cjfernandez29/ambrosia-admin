@@ -1,27 +1,42 @@
 "use client";
 
 import Box from "@mui/material/Box";
+import IconButton from "@mui/material/IconButton";
 import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
-import { Plus } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { FolderPlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { VentanaDetallePlato } from "@/modulos/platos";
+import {
+  textosPlatos,
+  useCategoriasPlato,
+  useEliminarCategoriaPlato,
+  VentanaCrearCategoria,
+  VentanaDetallePlato,
+  type CategoriaPlato,
+} from "@/modulos/platos";
 import {
   BotonSecundario,
   Confirmacion,
   ContenedorPantalla,
   EncabezadoConFecha,
   EstadoError,
+  Icono,
   Tarjeta,
 } from "@/shared/componentes";
+import { useAvisos } from "@/shared/hooks";
+import { ErrorConflicto } from "@/shared/infraestructura/errors";
+import { mensajeDeError } from "@/shared/infraestructura/mensaje-de-error";
 import { contarActivos, type IdSeccionMenu, type SeccionMenu } from "../dominio/menu-del-dia";
 import { FilaPlatoMenu } from "./fila-plato-menu";
+import { clavesMenuDelDia } from "./hooks/claves-consulta";
 import { useAccionesMenu } from "./hooks/use-acciones-menu";
 import { useMenuDelDia } from "./hooks/use-menu-del-dia";
 import { textosMenuDelDia } from "./menu-del-dia.textos";
 import { VentanaAgregarPlato } from "./ventana-agregar-plato";
 
 const textos = textosMenuDelDia;
+const textosEliminar = textosPlatos.categoriaEliminar;
 
 interface PlatoAQuitar {
   seccion: IdSeccionMenu;
@@ -35,6 +50,34 @@ export function PantallaMenuDelDia() {
   const [seccionAgregando, setSeccionAgregando] = useState<IdSeccionMenu | null>(null);
   const [platoEnDetalle, setPlatoEnDetalle] = useState<string | null>(null);
   const [platoAQuitar, setPlatoAQuitar] = useState<PlatoAQuitar | null>(null);
+  const [creandoCategoria, setCreandoCategoria] = useState(false);
+  const [categoriaEnEdicion, setCategoriaEnEdicion] = useState<CategoriaPlato | null>(null);
+  const [categoriaAEliminar, setCategoriaAEliminar] = useState<CategoriaPlato | null>(null);
+  const clienteConsultas = useQueryClient();
+  const categorias = useCategoriasPlato();
+  const eliminarCategoria = useEliminarCategoriaPlato();
+  const mostrar = useAvisos((estado) => estado.mostrar);
+
+  const categoriaDe = (seccion: SeccionMenu) =>
+    categorias.data?.find(({ id }) => id === seccion.categoria) ?? null;
+
+  function refrescarMenu() {
+    void clienteConsultas.invalidateQueries({ queryKey: clavesMenuDelDia.hoy });
+  }
+
+  function confirmarEliminarCategoria() {
+    if (!categoriaAEliminar) return;
+    eliminarCategoria.mutate(categoriaAEliminar, {
+      onSuccess: refrescarMenu,
+      onError: (error) =>
+        mostrar(
+          error instanceof ErrorConflicto
+            ? textosEliminar.conPlatos
+            : (mensajeDeError(error, textosEliminar.error) ?? textosEliminar.error),
+        ),
+      onSettled: () => setCategoriaAEliminar(null),
+    });
+  }
 
   const secciones = consulta.data?.secciones ?? [];
   const seccionActual = secciones.find(({ id }) => id === seccionAgregando) ?? null;
@@ -46,7 +89,15 @@ export function PantallaMenuDelDia() {
 
   return (
     <ContenedorPantalla>
-      <EncabezadoConFecha titulo={textos.titulo} descripcion={textos.descripcion} />
+      <EncabezadoConFecha
+        titulo={textos.titulo}
+        descripcion={textos.descripcion}
+        accion={
+          <BotonSecundario icono={FolderPlus} onClick={() => setCreandoCategoria(true)}>
+            {textos.agregarCategoria}
+          </BotonSecundario>
+        }
+      />
       {consulta.isPending ? (
         <Box
           role="status"
@@ -79,63 +130,87 @@ export function PantallaMenuDelDia() {
             gridTemplateColumns: { movil: "1fr", escritorio: "repeat(2, minmax(0, 1fr))" },
           }}
         >
-          {secciones.map((seccion: SeccionMenu) => (
-            <Tarjeta key={seccion.id} component="section">
-              <Box
-                role="group"
-                aria-labelledby={`seccion-${seccion.id}`}
-                sx={{ display: "grid", gap: 1 }}
-              >
-                <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5 }}>
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography id={`seccion-${seccion.id}`} variant="h2" component="h2">
-                      {seccion.nombre}
-                    </Typography>
-                    <Typography variant="etiqueta" component="p">
-                      {seccion.nota}
-                    </Typography>
-                    <Typography variant="etiqueta" component="p" aria-live="polite">
-                      {textos.activos(contarActivos(seccion), seccion.platos.length)}
-                    </Typography>
+          {secciones.map((seccion: SeccionMenu) => {
+            const categoria = categoriaDe(seccion);
+            return (
+              <Tarjeta key={seccion.id} component="section">
+                <Box
+                  role="group"
+                  aria-labelledby={`seccion-${seccion.id}`}
+                  sx={{ display: "grid", gap: 1 }}
+                >
+                  <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5 }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography id={`seccion-${seccion.id}`} variant="h2" component="h2">
+                        {seccion.nombre}
+                      </Typography>
+                      <Typography variant="etiqueta" component="p">
+                        {seccion.nota}
+                      </Typography>
+                      <Typography variant="etiqueta" component="p" aria-live="polite">
+                        {textos.activos(contarActivos(seccion), seccion.platos.length)}
+                      </Typography>
+                    </Box>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap" }}>
+                      {categoria ? (
+                        <IconButton
+                          aria-label={textos.editarCategoria(seccion.nombre)}
+                          onClick={() => setCategoriaEnEdicion(categoria)}
+                          sx={{ width: 44, height: 44 }}
+                        >
+                          <Icono icono={Pencil} />
+                        </IconButton>
+                      ) : null}
+                      {categoria && !categoria.base ? (
+                        <IconButton
+                          aria-label={textos.eliminarCategoria(seccion.nombre)}
+                          onClick={() => setCategoriaAEliminar(categoria)}
+                          sx={{ width: 44, height: 44 }}
+                        >
+                          <Icono icono={Trash2} />
+                        </IconButton>
+                      ) : null}
+                      <BotonSecundario icono={Plus} onClick={() => setSeccionAgregando(seccion.id)}>
+                        {textos.agregar}
+                      </BotonSecundario>
+                    </Box>
                   </Box>
-                  <BotonSecundario icono={Plus} onClick={() => setSeccionAgregando(seccion.id)}>
-                    {textos.agregar}
-                  </BotonSecundario>
+                  {seccion.platos.length === 0 ? (
+                    <Typography variant="cuerpo" component="p" role="status" sx={{ py: 1.5 }}>
+                      {textos.seccionVacia}
+                    </Typography>
+                  ) : (
+                    <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
+                      {seccion.platos.map((plato) => (
+                        <FilaPlatoMenu
+                          key={plato.platoId}
+                          plato={plato}
+                          unidad={seccion.unidad}
+                          ocupado={cambiar.isPending}
+                          alVerDetalle={() => setPlatoEnDetalle(plato.platoId)}
+                          alQuitar={() =>
+                            setPlatoAQuitar({
+                              seccion: seccion.id,
+                              platoId: plato.platoId,
+                              nombre: plato.nombre,
+                            })
+                          }
+                          alCambiarActivo={(activo) =>
+                            cambiar.mutate({
+                              seccion: seccion.id,
+                              platoId: plato.platoId,
+                              nombre: plato.nombre,
+                              activo,
+                            })
+                          }
+                        />
+                      ))}
+                    </Box>
+                  )}
                 </Box>
-                {seccion.platos.length === 0 ? (
-                  <Typography variant="cuerpo" component="p" role="status" sx={{ py: 1.5 }}>
-                    {textos.seccionVacia}
-                  </Typography>
-                ) : (
-                  <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
-                    {seccion.platos.map((plato) => (
-                      <FilaPlatoMenu
-                        key={plato.platoId}
-                        plato={plato}
-                        ocupado={cambiar.isPending}
-                        alVerDetalle={() => setPlatoEnDetalle(plato.platoId)}
-                        alQuitar={() =>
-                          setPlatoAQuitar({
-                            seccion: seccion.id,
-                            platoId: plato.platoId,
-                            nombre: plato.nombre,
-                          })
-                        }
-                        alCambiarActivo={(activo) =>
-                          cambiar.mutate({
-                            seccion: seccion.id,
-                            platoId: plato.platoId,
-                            nombre: plato.nombre,
-                            activo,
-                          })
-                        }
-                      />
-                    ))}
-                  </Box>
-                )}
-              </Box>
-            </Tarjeta>
-          ))}
+              </Tarjeta>
+            );
+          })}
         </Box>
       ) : null}
       <VentanaAgregarPlato
@@ -148,6 +223,31 @@ export function PantallaMenuDelDia() {
         alCerrar={() => setSeccionAgregando(null)}
       />
       <VentanaDetallePlato platoId={platoEnDetalle} alCerrar={() => setPlatoEnDetalle(null)} />
+      <VentanaCrearCategoria
+        abierta={creandoCategoria}
+        alCerrar={() => setCreandoCategoria(false)}
+        alCrear={refrescarMenu}
+      />
+      {categoriaEnEdicion ? (
+        <VentanaCrearCategoria
+          key={categoriaEnEdicion.id}
+          abierta
+          categoria={categoriaEnEdicion}
+          unidadBloqueada={categoriaEnEdicion.base}
+          alCerrar={() => setCategoriaEnEdicion(null)}
+          alCrear={refrescarMenu}
+        />
+      ) : null}
+      <Confirmacion
+        abierta={categoriaAEliminar !== null}
+        titulo={textosEliminar.titulo}
+        texto={textosEliminar.texto(categoriaAEliminar?.nombre ?? "")}
+        confirmar={textosEliminar.confirmar}
+        cancelar={textosEliminar.cancelar}
+        alConfirmar={confirmarEliminarCategoria}
+        alCancelar={() => setCategoriaAEliminar(null)}
+        confirmando={eliminarCategoria.isPending}
+      />
       <Confirmacion
         abierta={platoAQuitar !== null}
         titulo={textos.quitarConfirmacion.titulo}

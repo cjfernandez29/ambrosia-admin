@@ -3,7 +3,6 @@
 import Box from "@mui/material/Box";
 import Skeleton from "@mui/material/Skeleton";
 import { ContenedorPantalla, EncabezadoConFecha, EstadoError } from "@/shared/componentes";
-import { BloqueDatosDemo } from "./bloque-datos-demo";
 import { BloqueFranjas } from "./bloque-franjas";
 import { BloqueMetodosPago } from "./bloque-metodos-pago";
 import { BloquePedidos } from "./bloque-pedidos";
@@ -11,7 +10,6 @@ import { BloquePuntosRecojo } from "./bloque-puntos-recojo";
 import { BloqueZonas } from "./bloque-zonas";
 import { textosConfiguracion } from "./configuracion.textos";
 import { useConfiguracion } from "./hooks/use-configuracion";
-import { hayReiniciadorDeDatos } from "./hooks/use-reiniciar-datos";
 
 const columnas = { movil: "1fr", escritorio: "repeat(2, minmax(0, 1fr))" } as const;
 
@@ -51,9 +49,8 @@ export function PantallaConfiguracion() {
           <BloquePedidos inicial={consulta.data.pedidos} />
           <BloqueFranjas inicial={consulta.data.franjas} />
           <BloqueZonas inicial={consulta.data.zonas} />
-          <BloquePuntosRecojo puntos={consulta.data.puntosRecojo} />
+          <BloquePuntosRecojo inicial={consulta.data.puntosRecojo} />
           <BloqueMetodosPago inicial={consulta.data.metodosPago} />
-          {hayReiniciadorDeDatos ? <BloqueDatosDemo /> : null}
         </Box>
       ) : null}
     </ContenedorPantalla>

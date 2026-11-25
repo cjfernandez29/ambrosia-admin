@@ -12,22 +12,23 @@ Aquí vive **todo lo que viaja entre el admin y el backend**: DTO con su esquema
 
 ## Contratos
 
-| Archivo                       | Recurso                     | Sección de `BACKEND.md` |
-| ----------------------------- | --------------------------- | ----------------------- |
-| `comun.contrato.ts`           | tipos comunes, paginación   | §1                      |
-| `sesion.contrato.ts`          | sesión del equipo           | §3                      |
-| `usuarios.contrato.ts`        | usuarios y roles            | §2                      |
-| `configuracion.contrato.ts`   | configuración               | §4                      |
-| `platos.contrato.ts`          | platos y calorías           | §5                      |
-| `menu-del-dia.contrato.ts`    | menú del día                | §6                      |
-| `clientes.contrato.ts`        | clientes (solo lectura)     | §7                      |
-| `pedidos-admin.contrato.ts`   | pedidos y etapas            | §8                      |
-| `pagos-admin.contrato.ts`     | pagos por confirmar         | §9                      |
-| `cocina.contrato.ts`          | cocina y etiqueta           | §10                     |
-| `produccion.contrato.ts`      | producción del día          | §11                     |
-| `entregas.contrato.ts`        | asignar entregas y repartidor | §12                   |
-| `dashboard.contrato.ts`       | dashboard y contadores      | §13                     |
-| `endpoints.ts`                | método y ruta de cada endpoint | todas                |
+| Archivo                     | Recurso                        | Sección de `BACKEND.md` |
+| --------------------------- | ------------------------------ | ----------------------- |
+| `comun.contrato.ts`         | tipos comunes, paginación      | §1                      |
+| `sesion.contrato.ts`        | sesión del equipo              | §3                      |
+| `usuarios.contrato.ts`      | usuarios y roles               | §2                      |
+| `configuracion.contrato.ts` | configuración                  | §4                      |
+| `platos.contrato.ts`        | platos y calorías              | §5                      |
+| `menu-del-dia.contrato.ts`  | menú del día                   | §6                      |
+| `clientes.contrato.ts`      | clientes (solo lectura)        | §7                      |
+| `pedidos-admin.contrato.ts` | pedidos y etapas               | §8                      |
+| `pagos-admin.contrato.ts`   | pagos por confirmar            | §9                      |
+| `cocina.contrato.ts`        | cocina y etiqueta              | §10                     |
+| `produccion.contrato.ts`    | producción del día             | §11                     |
+| `entregas.contrato.ts`      | asignar entregas y repartidor  | §12                     |
+| `dashboard.contrato.ts`     | dashboard y contadores         | §13                     |
+| `cuenta.contrato.ts`        | cambio de la propia contraseña | §14                     |
+| `endpoints.ts`              | método y ruta de cada endpoint | todas                   |
 
 ## Cómo se usa
 

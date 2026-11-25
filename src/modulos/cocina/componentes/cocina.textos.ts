@@ -38,6 +38,7 @@ export const textosCocina = {
     no: "No",
     gramos: (gramos: number) => `${gramos} g`,
     mililitros: (ml: number) => `${ml} ml`,
+    porciones: "Porciones del pedido",
   },
   acciones: {
     empezar: "Empezar",

@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reiniciarServidorMock, servidorMock } from "@/mock-server";
 import { leerDb } from "@/mock-server/db";
@@ -44,16 +44,16 @@ describe("PantallaCocina", () => {
     ).toBeInTheDocument();
   });
 
-  it("las alergias se ven aunque el detalle esté plegado y el detalle lleva los gramos", async () => {
+  it("la tarjeta muestra las porciones en g y ml sin abrir el detalle", async () => {
     const { usuario } = renderizarConProveedores(<PantallaCocina />);
     await screen.findByRole("region", { name: "Por preparar: 2" });
     const tarjeta = screen.getByText(/AM-0419 · 12:30 – 1:00/).closest("article")!;
     expect(within(tarjeta).getByText(/ALERGIA/)).toHaveTextContent("Huevo");
-    expect(within(tarjeta).queryByText(/Arroz blanco/)).not.toBeInTheDocument();
-    await usuario.click(within(tarjeta).getByRole("button", { name: textos.tarjeta.verDetalle }));
     expect(within(tarjeta).getByText(/Pescado a la plancha · 220 g/)).toBeInTheDocument();
     expect(within(tarjeta).getByText(/Camote sancochado · 140 g/)).toBeInTheDocument();
     expect(within(tarjeta).getByText(/Limonada con stevia · 250 ml/)).toBeInTheDocument();
+    expect(within(tarjeta).queryByText("Sin sal, por favor.")).not.toBeInTheDocument();
+    await usuario.click(within(tarjeta).getByRole("button", { name: textos.tarjeta.verDetalle }));
     expect(within(tarjeta).getByText("Sin sal, por favor.")).toBeInTheDocument();
   });
 
@@ -85,6 +85,32 @@ describe("PantallaCocina", () => {
     expect(
       within(columna("Listo")).queryByRole("button", { name: /Marcar listo/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("arrastrar de «Por preparar» a «Listo» lo marca listo de inmediato", async () => {
+    renderizarConProveedores(<PantallaCocina />);
+    await screen.findByRole("region", { name: "Por preparar: 2" });
+    const tarjeta = within(columna("Por preparar"))
+      .getByRole("heading", { name: /AM-0419/ })
+      .closest("[draggable]")!;
+    expect(tarjeta).toHaveAttribute("draggable", "true");
+    const datos = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
+    fireEvent.dragStart(tarjeta, { dataTransfer: datos });
+    fireEvent.dragOver(columna("Listo"), { dataTransfer: datos });
+    fireEvent.drop(columna("Listo"), { dataTransfer: datos });
+    await waitFor(() =>
+      expect(
+        within(columna("Listo")).getByRole("heading", { name: /AM-0419/ }),
+      ).toBeInTheDocument(),
+    );
+    expect(useAvisos.getState().actual?.texto).toBe(textos.avisos.listo("AM-0419"));
+  });
+
+  it("las tarjetas de «Listo» no se arrastran", async () => {
+    renderizarConProveedores(<PantallaCocina />);
+    await screen.findByRole("region", { name: "Listo: 2" });
+    const tarjeta = within(columna("Listo")).getAllByRole("article")[0]!.closest("[draggable]")!;
+    expect(tarjeta).toHaveAttribute("draggable", "false");
   });
 
   it("se puede plegar una columna", async () => {
@@ -121,6 +147,17 @@ describe("PantallaCocina", () => {
       expect(within(tabla).getByRole("columnheader", { name: columnaTabla })).toBeInTheDocument();
     }
     expect(within(tabla).getAllByRole("row")).toHaveLength(7);
+    const empezar = within(tabla).getByRole("button", {
+      name: textos.acciones.empezarPedido("AM-0419"),
+    });
+    const listo = within(tabla).getByRole("button", {
+      name: textos.acciones.listoPedido("AM-0417"),
+    });
+    const etiqueta = within(tabla).getAllByRole("button", { name: /^Etiqueta AM-/ })[0]!;
+    expect(empezar).toHaveClass("MuiButton-colorPrimary");
+    expect(listo).toHaveClass("MuiButton-colorSuccess");
+    expect(etiqueta).toHaveClass("MuiButton-colorSecondary");
+    expect(within(tabla).getAllByText(textos.columnas.en_cocina).length).toBeGreaterThan(0);
     await usuario.click(
       within(tabla).getByRole("button", { name: textos.acciones.empezarPedido("AM-0419") }),
     );

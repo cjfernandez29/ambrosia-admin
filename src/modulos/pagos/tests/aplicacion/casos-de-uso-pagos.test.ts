@@ -56,7 +56,7 @@ describe("casos de uso de pagos", () => {
     expect(esCapturaSegura("data:image/png;base64,AAAA")).toBe(true);
     expect(esCapturaSegura("data:image/svg+xml;charset=utf-8,%3Csvg%3E")).toBe(true);
     expect(esCapturaSegura("https://cdn.ambrosia.pe/captura.jpg")).toBe(true);
-    expect(esCapturaSegura("blob:http://localhost:3001/abc")).toBe(true);
+    expect(esCapturaSegura("blob:http://localhost:3005/abc")).toBe(true);
     expect(esCapturaSegura("javascript:alert(1)")).toBe(false);
     expect(esCapturaSegura("data:text/html,<script>")).toBe(false);
     expect(esCapturaSegura("http://inseguro.com/a.png")).toBe(false);

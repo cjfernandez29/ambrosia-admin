@@ -10,18 +10,18 @@ import {
 describe("obtenerProduccion", () => {
   it("pide la producción con el filtro validado", async () => {
     const repositorio = crearRepositorioProduccionFake();
-    const produccion = await obtenerProduccion(repositorio, { plato: "Seco de pollo", pagina: 2 });
+    const produccion = await obtenerProduccion(repositorio, { tipo: "bebida", pagina: 2 });
     expect(produccion.porcionesAPreparar).toBe(4);
-    await obtenerProduccion(repositorio, { plato: null, pagina: 1 });
-    expect(repositorio.llamadas).toEqual(["obtener:Seco de pollo:2", "obtener:todos:1"]);
+    await obtenerProduccion(repositorio, { tipo: null, pagina: 1 });
+    expect(repositorio.llamadas).toEqual(["obtener:bebida:2", "obtener:todos:1"]);
   });
 
   it("rechaza filtros inválidos sin llamar al repositorio", async () => {
     const repositorio = crearRepositorioProduccionFake();
-    await expect(obtenerProduccion(repositorio, { plato: "", pagina: 1 })).rejects.toBeInstanceOf(
-      ErrorValidacion,
-    );
-    await expect(obtenerProduccion(repositorio, { plato: null, pagina: 0 })).rejects.toBeInstanceOf(
+    await expect(
+      obtenerProduccion(repositorio, { tipo: "postre", pagina: 1 }),
+    ).rejects.toBeInstanceOf(ErrorValidacion);
+    await expect(obtenerProduccion(repositorio, { tipo: null, pagina: 0 })).rejects.toBeInstanceOf(
       ErrorValidacion,
     );
     expect(repositorio.llamadas).toEqual([]);

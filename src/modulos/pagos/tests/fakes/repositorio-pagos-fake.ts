@@ -10,7 +10,6 @@ export function crearPagoPendienteDePrueba(cambios: Partial<PagoPendiente> = {})
     plato: "Seco de pollo",
     metodo: "yape",
     montoCentimos: 1790,
-    numeroOperacion: null,
     capturaUrl: null,
     ...cambios,
   };

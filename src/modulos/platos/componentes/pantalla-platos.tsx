@@ -3,11 +3,12 @@
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import Skeleton from "@mui/material/Skeleton";
-import { Pencil, Plus, Salad } from "lucide-react";
+import { Pencil, Plus, Salad, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
   BotonPrincipal,
   Buscador,
+  Confirmacion,
   ContenedorPantalla,
   EncabezadoConFecha,
   EstadoError,
@@ -18,40 +19,54 @@ import {
   type ColumnaTabla,
 } from "@/shared/componentes";
 import { formatearPrecio } from "@/shared/utils/currency";
-import { useValorDiferido } from "@/shared/hooks";
-import {
-  CATEGORIAS_PLATO,
-  etiquetaCantidad,
-  type CategoriaPlato,
-  type PlatoCatalogo,
-} from "../dominio/plato";
+import { useAvisos, useValorDiferido } from "@/shared/hooks";
+import { ErrorConflicto } from "@/shared/infraestructura/errors";
+import { mensajeDeError } from "@/shared/infraestructura/mensaje-de-error";
+import { etiquetaCantidad, type PlatoCatalogo } from "../dominio/plato";
 import { FormularioPlato } from "./formulario-plato";
+import { useCategoriasPlato } from "./hooks/use-categorias-plato";
+import { useEliminarPlato } from "./hooks/use-eliminar-plato";
 import { usePlatos } from "./hooks/use-platos";
 import { textosPlatos } from "./platos.textos";
 
 const POR_PAGINA = 10;
 const textos = textosPlatos;
 
-type FiltroCategoria = "todas" | CategoriaPlato;
-
-const OPCIONES_CATEGORIA = [
-  { valor: "todas" as const, etiqueta: textos.categorias.todas },
-  ...CATEGORIAS_PLATO.map((categoria) => ({
-    valor: categoria,
-    etiqueta: textos.categorias[categoria],
-  })),
-];
+const TODAS = "todas";
 
 type Ventana = { tipo: "crear" } | { tipo: "editar"; plato: PlatoCatalogo } | null;
 
 export function PantallaPlatos() {
-  const [categoria, setCategoria] = useState<FiltroCategoria>("todas");
+  const [categoria, setCategoria] = useState<string>(TODAS);
+  const categorias = useCategoriasPlato();
+  const opcionesCategoria = [
+    { valor: TODAS, etiqueta: textos.todas },
+    ...(categorias.data ?? []).map(({ id, nombre }) => ({ valor: id, etiqueta: nombre })),
+  ];
+  const nombreCategoria = (id: string) =>
+    categorias.data?.find((opcion) => opcion.id === id)?.nombre ?? id;
   const [busqueda, setBusqueda] = useState("");
   const [pagina, setPagina] = useState(1);
   const [ventana, setVentana] = useState<Ventana>(null);
+  const [platoAEliminar, setPlatoAEliminar] = useState<PlatoCatalogo | null>(null);
+  const eliminar = useEliminarPlato();
+  const mostrar = useAvisos((estado) => estado.mostrar);
+
+  function confirmarEliminar() {
+    if (!platoAEliminar) return;
+    eliminar.mutate(platoAEliminar, {
+      onError: (error) =>
+        mostrar(
+          error instanceof ErrorConflicto
+            ? textos.eliminar.enMenu
+            : (mensajeDeError(error, textos.eliminar.error) ?? textos.eliminar.error),
+        ),
+      onSettled: () => setPlatoAEliminar(null),
+    });
+  }
   const q = useValorDiferido(busqueda.trim(), 250);
   const consulta = usePlatos({
-    categoria: categoria === "todas" ? undefined : categoria,
+    categoria: categoria === TODAS ? undefined : categoria,
     q: q || undefined,
     pagina,
     tamano: POR_PAGINA,
@@ -74,17 +89,17 @@ export function PantallaPlatos() {
     {
       id: "proteina",
       encabezado: textos.tabla.columnas.proteina,
-      celda: (fila) => `${fila.totales.proteinaG} g`,
+      celda: (fila) => textos.tabla.gramos(fila.totales.proteinaG),
     },
     {
       id: "carbohidratos",
       encabezado: textos.tabla.columnas.carbohidratos,
-      celda: (fila) => `${fila.totales.carbohidratosG} g`,
+      celda: (fila) => textos.tabla.gramos(fila.totales.carbohidratosG),
     },
     {
       id: "grasa",
       encabezado: textos.tabla.columnas.grasa,
-      celda: (fila) => `${fila.totales.grasaG} g`,
+      celda: (fila) => textos.tabla.gramos(fila.totales.grasaG),
     },
     {
       id: "servicio",
@@ -94,7 +109,7 @@ export function PantallaPlatos() {
     {
       id: "categoria",
       encabezado: textos.tabla.columnas.categoria,
-      celda: (fila) => textos.categoriaUna[fila.categoria],
+      celda: (fila) => nombreCategoria(fila.categoria),
     },
     {
       id: "precio",
@@ -109,13 +124,22 @@ export function PantallaPlatos() {
       alinear: "center",
       esencial: true,
       celda: (fila) => (
-        <IconButton
-          aria-label={textos.editarPlato(fila.nombre)}
-          onClick={() => setVentana({ tipo: "editar", plato: fila })}
-          sx={{ width: 44, height: 44 }}
-        >
-          <Icono icono={Pencil} />
-        </IconButton>
+        <Box sx={{ display: "inline-flex", gap: 0.5 }}>
+          <IconButton
+            aria-label={textos.editarPlato(fila.nombre)}
+            onClick={() => setVentana({ tipo: "editar", plato: fila })}
+            sx={{ width: 44, height: 44 }}
+          >
+            <Icono icono={Pencil} />
+          </IconButton>
+          <IconButton
+            aria-label={textos.eliminarPlato(fila.nombre)}
+            onClick={() => setPlatoAEliminar(fila)}
+            sx={{ width: 44, height: 44 }}
+          >
+            <Icono icono={Trash2} />
+          </IconButton>
+        </Box>
       ),
     },
   ];
@@ -145,7 +169,7 @@ export function PantallaPlatos() {
       >
         <FiltrosChips
           etiqueta={textos.filtroCategoria}
-          opciones={OPCIONES_CATEGORIA}
+          opciones={opcionesCategoria}
           valor={categoria}
           onCambiar={(valor) => {
             setCategoria(valor);
@@ -178,10 +202,10 @@ export function PantallaPlatos() {
           alReintentar={() => void consulta.refetch()}
         />
       ) : null}
-      {pagina_ && pagina_.total === 0 && !q && categoria === "todas" ? (
+      {pagina_ && pagina_.total === 0 && !q && categoria === TODAS ? (
         <EstadoVacio icono={Salad} titulo={textos.tabla.vacio} />
       ) : null}
-      {pagina_ && (pagina_.total > 0 || q || categoria !== "todas") ? (
+      {pagina_ && (pagina_.total > 0 || q || categoria !== TODAS) ? (
         <TablaPaginada
           titulo={textos.tabla.titulo}
           columnas={columnas}
@@ -204,6 +228,16 @@ export function PantallaPlatos() {
           alCerrar={() => setVentana(null)}
         />
       ) : null}
+      <Confirmacion
+        abierta={platoAEliminar !== null}
+        titulo={textos.eliminar.titulo}
+        texto={textos.eliminar.texto(platoAEliminar?.nombre ?? "")}
+        confirmar={textos.eliminar.confirmar}
+        cancelar={textos.eliminar.cancelar}
+        alConfirmar={confirmarEliminar}
+        alCancelar={() => setPlatoAEliminar(null)}
+        confirmando={eliminar.isPending}
+      />
     </ContenedorPantalla>
   );
 }

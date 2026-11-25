@@ -20,23 +20,23 @@ describe("repositorio del menú del día (mock)", () => {
     const repositorio = crearRepositorioMenuDelDiaMock(0);
     const inicial = await repositorio.obtener();
     expect(inicial.secciones[3]?.platos).toHaveLength(3);
-    const conCrema = await repositorio.agregarPlato("almuerzos", "plato-crema-de-zapallo");
+    const conCrema = await repositorio.agregarPlato("plato", "plato-crema-de-zapallo");
     expect(conCrema.secciones[0]?.platos).toHaveLength(5);
     const apagado = await repositorio.cambiarDisponibilidad(
-      "almuerzos",
+      "plato",
       "plato-crema-de-zapallo",
       false,
     );
     expect(apagado.secciones[0]?.platos.at(-1)?.activo).toBe(false);
-    const sin = await repositorio.quitarPlato("almuerzos", "plato-crema-de-zapallo");
+    const sin = await repositorio.quitarPlato("plato", "plato-crema-de-zapallo");
     expect(sin.secciones[0]?.platos).toHaveLength(4);
   });
 
   it("traduce los errores del servidor", async () => {
     const repositorio = crearRepositorioMenuDelDiaMock(0);
-    await expect(
-      repositorio.agregarPlato("almuerzos", "plato-seco-de-pollo"),
-    ).rejects.toBeInstanceOf(ErrorConflicto);
+    await expect(repositorio.agregarPlato("plato", "plato-seco-de-pollo")).rejects.toBeInstanceOf(
+      ErrorConflicto,
+    );
     ingresarComo("repartidor1@ambrosia.com");
     await expect(repositorio.obtener()).rejects.toBeInstanceOf(ErrorSinPermiso);
   });

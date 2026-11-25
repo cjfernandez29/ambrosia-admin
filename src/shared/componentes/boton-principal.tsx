@@ -16,12 +16,26 @@ export interface PropsBoton {
   autoFocus?: boolean;
 }
 
+export type TonoBoton = "naranja" | "hoja" | "bosque";
+
+const COLOR_DE_TONO = {
+  naranja: "primary",
+  hoja: "success",
+  bosque: "secondary",
+} as const;
+
 interface PropsBotonMarca extends PropsBoton {
   variante: "contained" | "outlined";
+  tono?: TonoBoton;
+}
+
+export interface PropsBotonPrincipal extends PropsBoton {
+  tono?: TonoBoton;
 }
 
 export function BotonMarca({
   variante,
+  tono = "naranja",
   children,
   icono,
   cargando = false,
@@ -41,6 +55,7 @@ export function BotonMarca({
   return (
     <Button
       variant={variante}
+      color={COLOR_DE_TONO[tono]}
       size="large"
       fullWidth={anchoCompleto}
       startIcon={inicio}
@@ -55,6 +70,6 @@ export function BotonMarca({
   );
 }
 
-export function BotonPrincipal(props: PropsBoton) {
+export function BotonPrincipal(props: PropsBotonPrincipal) {
   return <BotonMarca variante="contained" {...props} />;
 }

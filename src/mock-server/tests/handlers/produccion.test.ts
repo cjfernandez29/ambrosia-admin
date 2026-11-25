@@ -46,12 +46,6 @@ describe("handlerProduccion", () => {
         porcionesAPreparar: 10,
         porcionesPreparadas: 6,
       });
-      expect(resultado.platosDelDia).toEqual([
-        "Estofado de pollo",
-        "Lomo saltado",
-        "Pescado a la plancha",
-        "Seco de pollo",
-      ]);
     });
 
     it("suma los gramos de cada componente y los pendientes", () => {
@@ -95,16 +89,17 @@ describe("handlerProduccion", () => {
       expect(componentes.items.at(-1)?.tipo).toBe("bebida");
     });
 
-    it("filtra por plato de comida", () => {
-      const resultado = produccion.obtener({ plato: "Seco de pollo", tamano: 50 });
-      expect(resultado).toMatchObject({ porcionesAPreparar: 3, porcionesPreparadas: 2 });
-      expect(resultado.componentes.items.map(({ nombre }) => nombre)).toEqual([
-        "Seco de pollo",
-        "Arroz blanco",
-        "Limonada con stevia",
-      ]);
-      expect(resultado.platosDelDia).toHaveLength(4);
-      expect(produccion.obtener({ plato: "Plato inexistente" }).componentes.total).toBe(0);
+    it("filtra por tipo de comida sin cambiar los totales del día", () => {
+      const menu = produccion.obtener({ tipo: "plato", tamano: 50 });
+      expect(menu).toMatchObject({ porcionesAPreparar: 10, porcionesPreparadas: 6 });
+      expect(menu.componentes.total).toBe(4);
+      expect(menu.componentes.items.every(({ tipo }) => tipo === "plato")).toBe(true);
+      const bebidas = produccion.obtener({ tipo: "bebida", tamano: 50 });
+      expect(bebidas.componentes.items.length).toBeGreaterThan(0);
+      expect(bebidas.componentes.items.every(({ tipo }) => tipo === "bebida")).toBe(true);
+      const ensaladas = produccion.obtener({ tipo: "ensalada", tamano: 50 });
+      expect(ensaladas.componentes.items.every(({ tipo }) => tipo === "ensalada")).toBe(true);
+      expect(() => produccion.obtener({ tipo: "postre" })).toThrow();
     });
 
     it("pagina los componentes", () => {
@@ -116,7 +111,6 @@ describe("handlerProduccion", () => {
       expect(produccion.obtener({ dia: "2026-11-20" })).toMatchObject({
         porcionesAPreparar: 0,
         porcionesPreparadas: 0,
-        platosDelDia: [],
       });
     });
 

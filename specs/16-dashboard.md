@@ -18,10 +18,10 @@ Dashboard: `administrador`. Contadores: cada rol recibe solo los suyos (cocinero
 
 - Encabezado con la fecha larga de Lima ("Sábado 31 de octubre").
 - Indicadores: Pedidos de hoy (sub: "N entregados") · Ventas de hoy ("Suma de los pagos ya confirmados") · Pagos por confirmar (enlace "Revisar pagos").
-- "Pedidos por estado": 6 bloques con su color (pago por confirmar … entregado); cada uno lleva a `/pedidos?estado=…`.
+- "Pedidos por estado": 7 bloques del mismo ancho con su color (pago por confirmar … entregado); cada uno lleva a `/pedidos?estado=…`.
 - "Pedidos por horario de entrega": barras por franja (Inmediata + franjas).
-- "Platos más pedidos": barras horizontales con cantidad.
-- Celular: indicadores en 2 columnas (`kc`), bloques de estado en 2 (`pipeg`), gráficos a todo el ancho (`dash2`).
+- "Platos más pedidos": barras horizontales con cantidad, **máximo 4** (si hay menos, solo los que haya). "Pedidos por horario de entrega" y "Platos más pedidos" tienen la misma altura.
+- Celular: indicadores en 2 columnas (`kc`), bloques de estado en 2 (`pipeg`), gráficos a todo el ancho (`dash2`). Tablet: bloques de estado en 4 columnas (2 filas). Escritorio y 2xl: los 7 en una fila.
 
 ## 5 · Contrato (`src/api/dashboard.contrato.ts`)
 

@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { esErrorApi, esquemaMisEntregasDto, esquemaPedidoListoDto } from "@/api";
+import {
+  esErrorApi,
+  esquemaMisEntregasDto,
+  esquemaPedidoListoDto,
+  esquemaPedidosAsignadosDto,
+} from "@/api";
 import { reiniciarServidorMock, servidorMock } from "@/mock-server";
 import { escribirDb, leerDb } from "@/mock-server/db";
 import { fijarAhora } from "@/mock-server/utils";
@@ -220,5 +225,99 @@ describe("handlerEntregas · repartidor", () => {
     ]);
     ingresarComo("repartidor1@ambrosia.com");
     expect(entregas.misEntregas({}).entregas.map(({ codigo }) => codigo)).toEqual(["AM-0413"]);
+  });
+});
+
+describe("handlerEntregas · pedidos asignados", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    fijarAhora(new Date("2026-11-21T15:00:00.000Z"));
+    reiniciarServidorMock();
+  });
+
+  it("sin sesión responde 401 y cocinero o repartidor 403", () => {
+    expect(error(() => entregas.asignados({}))).toMatchObject({ estado: 401 });
+    for (const correo of ["cocinero@ambrosia.com", "repartidor1@ambrosia.com"]) {
+      ingresarComo(correo);
+      expect(error(() => entregas.asignados({}))).toMatchObject({
+        estado: 403,
+        codigo: "SIN_PERMISO",
+      });
+    }
+  });
+
+  describe("como administrador", () => {
+    beforeEach(() => ingresarComo("administrador@ambrosia.com"));
+
+    it("lista los pedidos del día con repartidor, del más reciente al más antiguo", () => {
+      const respuesta = entregas.asignados({});
+      expect(esquemaPedidosAsignadosDto.safeParse(respuesta).success).toBe(true);
+      expect(respuesta.dia).toBe("2026-11-21");
+      expect(
+        respuesta.pedidos.map(({ codigo, repartidor, estado }) => [
+          codigo,
+          repartidor.nombre,
+          estado,
+        ]),
+      ).toEqual([
+        ["AM-0413", "Pedro Silva", "en_camino"],
+        ["AM-0412", "Jorge Ruiz", "en_camino"],
+        ["AM-0411", "Pedro Silva", "entregado"],
+      ]);
+      expect(respuesta).toMatchObject({ enCamino: 2, entregados: 1 });
+      expect(respuesta.pedidos[0]).toMatchObject({
+        direccion: "Calle Elías Aguirre 702, Chiclayo",
+        asignadoEn: "2026-11-21T13:54:00.000Z",
+        entregadoEn: null,
+      });
+      expect(respuesta.pedidos[2]?.entregadoEn).toBe("2026-11-21T13:41:00.000Z");
+    });
+
+    it("resume cada repartidor activo aunque no tenga pedidos", () => {
+      expect(entregas.asignados({}).repartidores).toEqual([
+        { id: "usuario-repartidor-3", nombre: "Hugo Vega", enCamino: 0, entregados: 0 },
+        { id: "usuario-repartidor-2", nombre: "Jorge Ruiz", enCamino: 1, entregados: 0 },
+        { id: "usuario-repartidor-1", nombre: "Pedro Silva", enCamino: 1, entregados: 1 },
+      ]);
+    });
+
+    it("filtra por repartidor sin cambiar el resumen de todos", () => {
+      const respuesta = entregas.asignados({ repartidorId: "usuario-repartidor-1" });
+      expect(respuesta.pedidos.map(({ codigo }) => codigo)).toEqual(["AM-0413", "AM-0411"]);
+      expect(respuesta).toMatchObject({ enCamino: 1, entregados: 1 });
+      expect(respuesta.repartidores).toHaveLength(3);
+      expect(entregas.asignados({ repartidorId: "usuario-repartidor-3" }).pedidos).toEqual([]);
+    });
+
+    it("oculta al repartidor inactivo sin pedidos y mantiene al que sí tiene", () => {
+      escribirDb((db) => ({
+        ...db,
+        usuariosEquipo: db.usuariosEquipo.map((usuario) =>
+          usuario.rol === "repartidor" ? { ...usuario, activo: false } : usuario,
+        ),
+      }));
+      expect(entregas.asignados({}).repartidores.map(({ nombre }) => nombre)).toEqual([
+        "Jorge Ruiz",
+        "Pedro Silva",
+      ]);
+    });
+
+    it("una asignación nueva aparece primero y en camino", () => {
+      entregas.asignar("pedido-am-0415", { repartidorId: "usuario-repartidor-3" });
+      const [primero] = entregas.asignados({}).pedidos;
+      expect(primero).toMatchObject({
+        codigo: "AM-0415",
+        repartidor: { id: "usuario-repartidor-3", nombre: "Hugo Vega" },
+        estado: "en_camino",
+        asignadoEn: "2026-11-21T15:00:00.000Z",
+      });
+    });
+
+    it("otro día no tiene asignados y una entrada inválida responde 422", () => {
+      expect(entregas.asignados({ dia: "2026-11-20" }).pedidos).toEqual([]);
+      expect(error(() => entregas.asignados({ repartidorId: "NO VALIDO" }))).toMatchObject({
+        estado: 422,
+      });
+    });
   });
 });

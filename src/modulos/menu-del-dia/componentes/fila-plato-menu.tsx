@@ -7,11 +7,12 @@ import { Eye, Trash2 } from "lucide-react";
 import { Icono, Interruptor } from "@/shared/componentes";
 import { formatearPrecio } from "@/shared/utils/currency";
 import { colores } from "@/styles";
-import type { PlatoDelMenu } from "../dominio/menu-del-dia";
+import { cantidadDe, type PlatoDelMenu, type SeccionMenu } from "../dominio/menu-del-dia";
 import { textosMenuDelDia } from "./menu-del-dia.textos";
 
 export interface PropsFilaPlatoMenu {
   plato: PlatoDelMenu;
+  unidad: SeccionMenu["unidad"];
   ocupado: boolean;
   alVerDetalle: () => void;
   alQuitar: () => void;
@@ -20,6 +21,7 @@ export interface PropsFilaPlatoMenu {
 
 export function FilaPlatoMenu({
   plato,
+  unidad,
   ocupado,
   alVerDetalle,
   alQuitar,
@@ -43,9 +45,14 @@ export function FilaPlatoMenu({
         </Typography>
         <Typography variant="etiqueta" component="p">
           {plato.activo
-            ? textosMenuDelDia.meta(plato.kcal, formatearPrecio(plato.precioCentimos))
+            ? textosMenuDelDia.meta(
+                cantidadDe(plato),
+                unidad,
+                formatearPrecio(plato.precioCentimos),
+              )
             : `${textosMenuDelDia.agotado} · ${textosMenuDelDia.meta(
-                plato.kcal,
+                cantidadDe(plato),
+                unidad,
                 formatearPrecio(plato.precioCentimos),
               )}`}
         </Typography>

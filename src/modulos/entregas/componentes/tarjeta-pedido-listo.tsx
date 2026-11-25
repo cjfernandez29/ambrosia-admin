@@ -2,7 +2,7 @@
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { BotonPrincipal, BotonSecundario, Pastilla, Tarjeta } from "@/shared/componentes";
+import { BotonPrincipal, Pastilla, Tarjeta } from "@/shared/componentes";
 import type { PedidoListo } from "../dominio/entrega";
 import { textosEntregas } from "./entregas.textos";
 
@@ -62,14 +62,17 @@ export function TarjetaPedidoListo({
           <Dato etiqueta={textos.nota} valor={pedido.nota} />
         </Box>
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-          <BotonSecundario deshabilitado={ocupado} onClick={alEntregaDirecta}>
-            {textos.entregaDirecta}
-            <Box component="span" sx={ocultoVisualmente}>{` ${pedido.codigo}`}</Box>
-          </BotonSecundario>
-          <BotonPrincipal deshabilitado={ocupado} onClick={alDelivery}>
-            {textos.delivery}
-            <Box component="span" sx={ocultoVisualmente}>{` ${pedido.codigo}`}</Box>
-          </BotonPrincipal>
+          {pedido.tipoEntrega === "recojo" ? (
+            <BotonPrincipal deshabilitado={ocupado} onClick={alEntregaDirecta}>
+              {textos.entregaDirecta}
+              <Box component="span" sx={ocultoVisualmente}>{` ${pedido.codigo}`}</Box>
+            </BotonPrincipal>
+          ) : (
+            <BotonPrincipal deshabilitado={ocupado} onClick={alDelivery}>
+              {textos.delivery}
+              <Box component="span" sx={ocultoVisualmente}>{` ${pedido.codigo}`}</Box>
+            </BotonPrincipal>
+          )}
         </Box>
       </Box>
     </Tarjeta>

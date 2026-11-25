@@ -6,3 +6,5 @@ export const puntosQuiebre = {
 } as const;
 
 export type PuntoQuiebre = keyof typeof puntosQuiebre;
+
+export const anchoMenuLateralFijo = 1350;

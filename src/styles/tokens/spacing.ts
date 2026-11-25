@@ -1,9 +1,9 @@
 export const espacios = {
   margenPantalla: {
-    escritorioAmplio: { vertical: 28, horizontal: 36 },
-    escritorio: { vertical: 24, horizontal: 28 },
-    tablet: { vertical: 18, horizontal: 18 },
-    movil: { vertical: 14, horizontal: 14 },
+    escritorioAmplio: { vertical: 20, horizontal: 36 },
+    escritorio: { vertical: 16, horizontal: 28 },
+    tablet: { vertical: 14, horizontal: 18 },
+    movil: { vertical: 12, horizontal: 14 },
   },
   anchoMaximo: {
     contenido: 768,
@@ -22,6 +22,7 @@ export const espacios = {
     itemMenuAdmin: 46,
     barraSuperiorAdmin: 64,
     barraSuperiorAdminMovil: 56,
+    botonUsuarioAdmin: 52,
     botonAdmin: 44,
     campoAdmin: 46,
     chipFiltro: 38,
@@ -31,11 +32,13 @@ export const espacios = {
   },
   anchos: {
     menuLateral: 268,
-    menuLateralAdmin: 232,
+    menuLateralAdmin: 272,
     cajonTablet: 340,
     cajonMovil: 312,
     ventanaAsistente: 680,
     ventanaControl: 640,
+    ventanaAviso: 440,
+    panelDetalle: 480,
     buscador: 300,
     selectorFiltro: 220,
     mosaicoIcono: 46,

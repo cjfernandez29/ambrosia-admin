@@ -1,7 +1,7 @@
 export { Icono, TRAZO_ICONO } from "./icono";
 export type { PropsIcono, ColorIcono } from "./icono";
 export { BotonPrincipal } from "./boton-principal";
-export type { PropsBoton } from "./boton-principal";
+export type { PropsBoton, PropsBotonPrincipal, TonoBoton } from "./boton-principal";
 export { BotonSecundario } from "./boton-secundario";
 export { BotonVolver } from "./boton-volver";
 export { ChipOpcion } from "./chip-opcion";
@@ -46,5 +46,7 @@ export type { PropsPaginacion } from "./paginacion";
 export { TablaPaginada } from "./tabla-paginada";
 export type { ColumnaTabla, PropsTablaPaginada } from "./tabla-paginada";
 export { EncabezadoAdmin } from "./encabezado-admin";
+export { ProveedorRanuraEncabezado, useRanuraEncabezado } from "./ranura-encabezado";
+export type { PropsProveedorRanuraEncabezado } from "./ranura-encabezado";
 export { EncabezadoConFecha } from "./encabezado-con-fecha";
 export type { PropsEncabezadoConFecha } from "./encabezado-con-fecha";

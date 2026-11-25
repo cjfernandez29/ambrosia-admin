@@ -2,7 +2,7 @@
 
 > **Documento vivo.** Se actualiza al cerrar cada spec (`specs/00-guia-specs.md` §5). Con él se construirá el backend.
 > Backend: **el mismo backend de Ambrosía** que ya usa la web del cliente (`../ambrosia-frontend/src/api/README.md`). El admin agrega las rutas `/admin/...` y lee los datos que crea la app del cliente.
-> Estado: **SPEC 01 a 19 cerradas (21-nov-2026)**; las SPEC 02, 05, 18 y 19 no agregan APIs. Todas las secciones están cerradas y coinciden con `src/api/`.
+> Estado: **SPEC 01 a 19 cerradas (21-nov-2026)** y **SPEC 21 cerrada en mock (24-nov-2026)**; las SPEC 02, 05, 18 y 19 no agregan APIs. Todas las secciones coinciden con `src/api/`.
 > El contrato tipado vive en `src/api/` (DTO + Zod) y el servidor mock en `src/mock-server/` lo cumple: cada handler revisa sesión (401), rol (403), valida la entrada (422) y aplica las reglas antes de responder.
 
 | §   | Recurso                | Spec   | Estado      |
@@ -20,6 +20,7 @@
 | 11  | Producción             | 13     | **cerrada** |
 | 12  | Entregas               | 14, 15 | **cerrada** |
 | 13  | Dashboard y contadores | 16     | **cerrada** |
+| 14  | Cuenta propia          | 21     | **cerrada** |
 
 ---
 
@@ -74,16 +75,16 @@ Permisos por rol:
 | Rol             | Puede usar                                                                                                                   |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `administrador` | todo `/admin/...` (dashboard, pedidos, pagos, menú, platos, clientes, cocina, producción, entregas, usuarios, configuración) |
-| `cocinero`      | `/admin/sesion`, `/admin/cocina/...`, `/admin/produccion`, `/admin/contadores` (solo `porPreparar`)                          |
-| `repartidor`    | `/admin/sesion`, `/admin/mis-entregas/...`                                                                                   |
+| `cocinero`      | `/admin/sesion`, `/admin/me/...`, `/admin/cocina/...`, `/admin/produccion`, `/admin/contadores` (solo `porPreparar`)         |
+| `repartidor`    | `/admin/sesion`, `/admin/me/...`, `/admin/mis-entregas/...`                                                                  |
 
 Rutas de la web por rol (las aplica el frontend con `PERMISOS_POR_ROL`; el backend repite la autorización en cada endpoint):
 
-| Rol             | Pantalla inicial | Rutas de la web                                                                                                                                                                 |
-| --------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `administrador` | `/dashboard`     | `/dashboard`, `/pedidos/*`, `/pagos`, `/menu-del-dia`, `/platos`, `/clientes/*`, `/suscripciones`, `/cocina`, `/asignar-entregas`, `/produccion`, `/usuarios`, `/configuracion` |
-| `cocinero`      | `/cocina`        | `/cocina`, `/produccion`                                                                                                                                                        |
-| `repartidor`    | `/mis-entregas`  | `/mis-entregas`                                                                                                                                                                 |
+| Rol             | Pantalla inicial | Rutas de la web                                                                                                                                                                               |
+| --------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `administrador` | `/dashboard`     | `/dashboard`, `/pedidos/*`, `/pagos`, `/menu-del-dia`, `/platos`, `/clientes/*`, `/suscripciones`, `/cocina`, `/asignar-entregas`, `/produccion`, `/usuarios`, `/configuracion`, `/mi-perfil` |
+| `cocinero`      | `/cocina`        | `/cocina`, `/produccion`, `/mi-perfil`                                                                                                                                                        |
+| `repartidor`    | `/mis-entregas`  | `/mis-entregas`, `/mi-perfil`                                                                                                                                                                 |
 
 Semilla de demostración (solo mock, `src/mock-server/seed.ts`; **no existe en producción**): `administrador@ambrosia.com` (Ana Castillo), `cocinero@ambrosia.com` (Luis Mendoza), `repartidor1@ambrosia.com` (Pedro Silva), `repartidor2@ambrosia.com` (Jorge Ruiz), `repartidor3@ambrosia.com` (Hugo Vega, nombre provisional, pendiente P6); contraseña `12345`. En el mock la contraseña solo vive en la semilla: la base simulada (`localStorage`) guarda los usuarios **sin** contraseña.
 
@@ -153,79 +154,115 @@ Reglas:
 - Desactivar un usuario (SPEC 17) invalida sus sesiones.
 - Auditoría: guardar ingresos correctos, fallidos y bloqueos (correo, fecha, IP).
 
-## 4 · Configuración — cerrada (SPEC 06)
+## 4 · Configuración — cerrada (SPEC 06, ampliada en SPEC 23)
 
 Contrato: `src/api/configuracion.contrato.ts`. Solo `administrador` (403 `SIN_PERMISO` para los demás). Alimenta `GET /config/entrega` y `GET /pagos/datos` de la web del cliente.
 
-| Método | Ruta                                | Entrada                            | Respuesta              |
-| ------ | ----------------------------------- | ---------------------------------- | ---------------------- |
-| `GET`  | `/admin/configuracion`              | —                                  | `200 ConfiguracionDto` |
-| `PUT`  | `/admin/configuracion/pedidos`      | `HorarioPedidosDto`                | `200 ConfiguracionDto` |
-| `PUT`  | `/admin/configuracion/franjas`      | `{ franjas: FranjaDto[] }`         | `200 ConfiguracionDto` |
-| `PUT`  | `/admin/configuracion/zonas`        | `{ zonas: ZonaDto[] }`             | `200 ConfiguracionDto` |
-| `PUT`  | `/admin/configuracion/metodos-pago` | `{ metodosPago: MetodoPagoDto[] }` | `200 ConfiguracionDto` |
+| Método | Ruta                                 | Entrada                                  | Respuesta              |
+| ------ | ------------------------------------ | ---------------------------------------- | ---------------------- |
+| `GET`  | `/admin/configuracion`               | —                                        | `200 ConfiguracionDto` |
+| `PUT`  | `/admin/configuracion/pedidos`       | `HorarioPedidosDto`                      | `200 ConfiguracionDto` |
+| `PUT`  | `/admin/configuracion/franjas`       | `{ franjas: FranjaEntrada[] }`           | `200 ConfiguracionDto` |
+| `PUT`  | `/admin/configuracion/zonas`         | `{ zonas: ZonaEntrada[] }`               | `200 ConfiguracionDto` |
+| `PUT`  | `/admin/configuracion/puntos-recojo` | `{ puntosRecojo: PuntoRecojoEntrada[] }` | `200 ConfiguracionDto` |
+| `PUT`  | `/admin/configuracion/metodos-pago`  | `{ metodosPago: MetodoPagoEntrada[] }`   | `200 ConfiguracionDto` |
 
 ```ts
 ConfiguracionDto = {
   pedidos: { horaInicio: "HH:mm", horaFin: "HH:mm", entregaInmediataMin: "25-35" | "35-45" | "45-60" },
   franjas: { id, inicio: "HH:mm", fin: "HH:mm", activa }[],
   zonas: { id, nombre /* 2–60 */, costoCentimos /* 0–5000 */, activa }[],
-  puntosRecojo: { id, nombre, direccion, estado: "activo" | "proximamente" }[],
-  metodosPago: { id: "yape" | "plin" | "transferencia", nombre, nota /* ≤ 160 */, activo }[],
+  puntosRecojo: { id, nombre /* 2–60 */, direccion /* 2–160 */, estado: "activo" | "proximamente" }[],
+  metodosPago: { id, nombre /* 2–40 */, nota /* ≤ 160 */, activo }[],
 }
+// *Entrada = el mismo objeto con `id` opcional: sin id es un elemento nuevo.
 ```
 
-Reglas (422 `VALIDACION` con `campos` por ruta, p. ej. `horaFin`, `0.costoCentimos`, `franjas`):
+Reglas (422 `VALIDACION` con `campos` por ruta, p. ej. `horaFin`, `0.costoCentimos`, `1.fin`, `franjas`):
 
-- `horaFin` posterior a `horaInicio`; cada franja termina después de empezar.
-- Al menos **una franja activa** y **un método de pago activo**; ids sin repetir; máximo 12 franjas y 20 zonas.
+- Cada `PUT` de lista **reemplaza la lista completa** de su bloque: los elementos sin `id` se crean (el servidor asigna el id), los que traen `id` se actualizan y los guardados que no vienen se borran. Devuelve la configuración completa.
+- Un `id` enviado que no existe responde 422 (en el mock se acepta tal cual).
+- `horaFin` posterior a `horaInicio`; cada franja termina después de empezar; sin dos franjas con el mismo horario. Las franjas se guardan ordenadas por `inicio`.
+- Al menos **una franja activa**, **un método de pago activo**, **una zona** y **un punto de recojo**.
+- Sin ids repetidos ni nombres repetidos (sin distinguir mayúsculas ni espacios) en zonas, puntos de recojo y métodos de pago.
+- Máximos: 12 franjas, 20 zonas, 10 puntos de recojo, 10 métodos de pago.
 - Costo de cada zona entero entre 0 y 5000 céntimos.
-- Cada `PUT` reemplaza **solo** su bloque y devuelve la configuración completa. Los puntos de recojo son de solo lectura en esta entrega.
+- Los métodos de pago ya **no son una lista cerrada** (`id` libre). Todos se pagan con captura y los confirma el administrador.
+- Borrar una franja, zona, punto o método no debe romper pedidos existentes: el pedido guarda una copia del nombre (y del costo de envío). Decidir si se bloquea el borrado con pedidos de hoy.
+- El método de pago del pedido (`PedidoAdminDto.pago.metodo`, §8) hoy es `"yape" | "plin" | "transferencia"`; con métodos libres debe pasar a `{ id, nombre }` (SPEC 20).
 - Auditoría: guardar `usuarioId` y fecha de cada cambio.
-- La web del cliente debe leer de aquí el horario (hoy fijo en 11:00), las franjas activas y el costo de cada zona.
+- La web del cliente debe leer de aquí el horario (hoy fijo en 11:00), las franjas activas, el costo de cada zona, los puntos de recojo activos y los métodos de pago activos.
+- Ya no existe un endpoint de reinicio de datos de demostración (se quitó en la SPEC 23).
 
 Pendientes del cerebro: P3 (horario 11:00, "Inmediata" y franja 2:00–2:30), P4 (zonas y montos reales) y la dirección real del local. La semilla del mock usa montos de ejemplo.
 
-## 5 · Platos y calorías — cerrada (SPEC 07)
+## 5 · Platos y calorías — cerrada (SPEC 07, rehecha en SPEC 24)
 
-Contrato: `src/api/platos.contrato.ts`. Solo `administrador` (los demás reciben 403 `SIN_PERMISO`). Es la fuente de `GET /menu/del-dia` y del cálculo de porción de la web del cliente (`POST /menu/platos/{id}/porcion`).
+Contrato: `src/api/platos.contrato.ts`. Solo `administrador` (los demás reciben 403 `SIN_PERMISO`). Es la fuente de `GET /menu/del-dia` de la web del cliente.
 
-| Método | Ruta                   | Entrada                                      | Respuesta                        |
-| ------ | ---------------------- | -------------------------------------------- | -------------------------------- |
-| `GET`  | `/admin/platos`        | `?pagina=&tamano=&categoria=&q=`             | `200 Pagina<PlatoCatalogoDto>`   |
-| `GET`  | `/admin/platos/{id}`   | —                                            | `200 PlatoCatalogoDto` o 404     |
-| `POST` | `/admin/platos`        | `GuardarPlatoDto`                            | `201 PlatoCatalogoDto`           |
-| `PUT`  | `/admin/platos/{id}`   | `GuardarPlatoDto` (reemplaza todo el plato)  | `200 PlatoCatalogoDto`           |
-| `POST` | `/admin/platos/previa` | `{ kcalCliente, kcalBebida, componentes[] }` | `200 PreviaPlatoDto` (no guarda) |
+| Método   | Ruta                             | Entrada                          | Respuesta                      |
+| -------- | -------------------------------- | -------------------------------- | ------------------------------ |
+| `GET`    | `/admin/platos`                  | `?pagina=&tamano=&categoria=&q=` | `200 Pagina<PlatoCatalogoDto>` |
+| `GET`    | `/admin/platos/{id}`             | —                                | `200 PlatoCatalogoDto` o 404   |
+| `GET`    | `/admin/platos/siguiente-codigo` | —                                | `200 { codigo }`               |
+| `POST`   | `/admin/platos`                  | `GuardarPlatoDto`                | `201 PlatoCatalogoDto`         |
+| `PUT`    | `/admin/platos/{id}`             | `GuardarPlatoDto` (reemplaza)    | `200 PlatoCatalogoDto`         |
+| `DELETE` | `/admin/platos/{id}`             | —                                | `204`                          |
+| `GET`    | `/admin/categorias-plato`        | —                                | `200 CategoriaPlatoDto[]`      |
+| `POST`   | `/admin/categorias-plato`        | `{ nombre, unidad }`             | `201 CategoriaPlatoDto`        |
+| `PUT`    | `/admin/categorias-plato/{id}`   | `{ nombre, unidad }`             | `200 CategoriaPlatoDto`        |
+| `DELETE` | `/admin/categorias-plato/{id}`   | —                                | `204`                          |
 
 ```ts
-ComponenteEntradaDto = { nombre /* 2–60 */, gramos /* 1–2000 */, kcalPor100g /* 0–900 */,
-  proteinaPor100g, carbohidratosPor100g, grasaPor100g /* 0–100, admiten decimales */ }
-GuardarPlatoDto = { nombre /* 2–80 */, categoria: "plato" | "carbohidrato" | "ensalada" | "bebida" | "postre",
-  precioCentimos /* 1–100000 */, ingredientes: string[] /* ≤ 30 */, alergenos: string[] /* ≤ 12 */,
-  componentes: ComponenteEntradaDto[] /* 1–20 */, intercambios: { de, a }[] /* ≤ 20 */ }
-PlatoCatalogoDto = { id, codigo /* PLA001… correlativo */, nombre, categoria, servicio: "almuerzo",
-  cantidadBase, unidad: "g" | "ml", precioCentimos, ingredientes, alergenos,
-  componentes: (ComponenteEntradaDto & { kcal, proteinaG, carbohidratosG, grasaG })[],
-  intercambios, totales: { kcal, proteinaG, carbohidratosG, grasaG } }
-PreviaPlatoDto = { componentes /* con kcal y macros calculados */, totales,
-  porcion: { kcalCliente, kcalBebida, componentes: { nombre, gramos }[] } }
+CategoriaPlatoDto = {
+  id /* slug del nombre */,
+  nombre /* 2–40 */,
+  unidad: "g" | "ml",
+  base: boolean,
+};
+GuardarPlatoDto = {
+  nombre /* 2–80 */,
+  servicio: "almuerzo",
+  categoria /* id de CategoriaPlatoDto */,
+  precioCentimos /* 1–100000, precio por 100 g o 100 ml, o por porción si porcionFija */,
+  porcionFija /* opcional, null por defecto; entero 1–5000 en la unidad de la categoría */,
+  proteinaG,
+  carbohidratosG,
+  grasaG /* por 100 g o 100 ml; 0–100, un decimal; suma ≤ 100 */,
+};
+PlatoCatalogoDto = {
+  id,
+  codigo /* PLA001… correlativo */,
+  nombre,
+  categoria,
+  servicio: "almuerzo",
+  cantidadBase: 100,
+  unidad: "g" | "ml" /* la de su categoría */,
+  precioCentimos,
+  porcionFija: number | null,
+  totales: { kcal, proteinaG, carbohidratosG, grasaG, proteinaKcal, carbohidratosKcal, grasaKcal },
+};
 ```
 
 Reglas:
 
-- **Todo lo nutricional lo calcula el servidor**: por componente `kcal = round(gramos × kcalPor100g / 100)` (igual para proteína, carbohidratos y grasa); `totales` = suma de componentes; `cantidadBase` = suma de gramos; `unidad` = `ml` solo en bebidas.
-- Porción para el cliente: se escalan **todos** los gramos con `factor = (kcalCliente − kcalBebida) / totales.kcal` (redondeo al entero, mínimo 0; si el plato no tiene kcal el factor es 1). Es la misma regla que usará `POST /menu/platos/{id}/porcion` de la web del cliente. `kcalCliente` 200–2500, `kcalBebida` 0–1000.
-- `codigo` correlativo `PLA` + 3 dígitos, nunca se reutiliza ni cambia al editar.
+- **Todo se expresa por 100 g** (por 100 ml en categorías con `unidad = "ml"`, como Bebidas). `cantidadBase` siempre es 100 y el precio es el de esa base.
+- **Porción fija** (25-nov-2026): si `porcionFija` no es `null`, el plato se vende en esa porción exacta y `precioCentimos` es el precio **de la porción**; los macros siguen siendo por 100. Las ensaladas son dos ítems con porción fija: **Ensalada mediana** 150 g S/ 3.00 y **Ensalada grande** 300 g S/ 5.00. La web del cliente ofrece esas dos opciones (o ninguna).
+- Kcal las calcula el servidor: `proteinaKcal = round(proteinaG × 4)`, `carbohidratosKcal = round(carbohidratosG × 4)`, `grasaKcal = round(grasaG × 9)`, `kcal` = suma de las tres.
+- Categorías base, fijas y sin borrar: `plato` (se muestra «Menú», g), `carbohidrato` (g), `ensalada` (g), `bebida` (ml). **No hay postres.** El administrador crea más desde el Menú del día; el `id` sale del nombre sin tildes ni símbolos. Nombre repetido → 409 `CONFLICTO` (`campos.nombre`); máximo 30 categorías.
+- **Editar categoría** (`PUT /admin/categorias-plato/{id}`): cambia el nombre; el `id` no cambia. Las base solo se renombran. La unidad solo cambia en categorías no base y sin platos → si no, 422 `REGLA_NEGOCIO` (`campos.unidad`). Nombre repetido con otra categoría → 409 `CONFLICTO`; id inexistente → 404.
+- **Eliminar categoría** (`DELETE /admin/categorias-plato/{id}`): base → 422 `REGLA_NEGOCIO`; con platos en el catálogo → 409 `CONFLICTO`; inexistente → 404. Al eliminar se borra su sección de todos los menús del día.
+- **Eliminar plato** (`DELETE /admin/platos/{id}`): si el plato está en el menú de hoy o de un día futuro → 409 `CONFLICTO` (hay que quitarlo del menú primero); inexistente → 404. Los pedidos ya hechos no cambian (guardan nombre y gramos). Recomendado: borrado lógico para conservar auditoría.
+- `categoria` del plato debe existir → si no, 422 `REGLA_NEGOCIO` (`campos.categoria`). `unidad` se copia de la categoría.
+- `codigo` correlativo `PLA` + 3 dígitos, nunca se reutiliza ni cambia al editar. `GET /admin/platos/siguiente-codigo` lo muestra en «Crear plato» antes de guardar; el definitivo lo asigna `POST`.
 - Nombre único por categoría, sin distinguir mayúsculas ni tildes (409 `CONFLICTO`, `campos.nombre`).
-- 422 `VALIDACION`: componentes repetidos, intercambio cuyo `de` no es un componente del plato, valores fuera de rango.
 - `GET` ordena por `codigo`; `q` busca en nombre y código sin tildes ni mayúsculas; `tamano` máximo 50.
-- Se agregó **`POST /admin/platos/previa`** (la spec decía `/{id}/previa-porcion`) para poder mostrar la vista previa de un plato que todavía no se guarda mientras se editan los gramos.
-- Auditoría: `usuarioId` y fecha de cada alta o edición. Sin fotos de platos (fuera de alcance).
+- Se quitaron componentes por ingrediente, intercambios, ingredientes, alérgenos y `POST /admin/platos/previa` (SPEC 24).
+- Auditoría: `usuarioId` y fecha de cada alta, edición o eliminación (platos y categorías). Sin fotos de platos (fuera de alcance).
 
-Decisiones de la spec: el cliente de referencia de la vista previa se elige en la ventana (por defecto 600 kcal, bebida 0); los alérgenos se eligen de una lista cerrada en la pantalla (Gluten, Lácteos, Huevo, Pescado, Mariscos, Frutos secos, Maní, Soya, Sésamo) pero el backend guarda texto corto.
+Pendiente de confirmar: cómo calcula la web del cliente la porción con platos por 100 g (antes escalaba los componentes). Las categorías nuevas todavía no llegan a pedidos, cocina ni producción (sus contratos tienen campos fijos plato/carbohidrato/ensalada/bebida).
 
-## 6 · Menú del día — cerrada (SPEC 08)
+## 6 · Menú del día — cerrada (SPEC 08, secciones dinámicas en SPEC 24)
 
 Contrato: `src/api/menu-del-dia.contrato.ts`. Solo `administrador`. Alimenta `GET /menu/del-dia` de la web del cliente (solo los platos con `activo = true`; los agotados se muestran como no disponibles).
 
@@ -238,17 +275,16 @@ Contrato: `src/api/menu-del-dia.contrato.ts`. Solo `administrador`. Alimenta `GE
 
 ```ts
 MenuDelDiaAdminDto = { dia: "YYYY-MM-DD", secciones: {
-  id: "almuerzos" | "carbohidratos" | "ensaladas" | "bebidas",
-  nombre, nota, categoria /* categoría de plato que admite la sección */,
-  platos: { platoId, nombre, kcal, precioCentimos, activo }[] }[] }
+  id /* = id de la categoría */, nombre, nota, categoria, unidad: "g" | "ml",
+  platos: { platoId, nombre, kcal, precioCentimos, porcionFija: number | null, activo }[] }[] }
 ```
 
 Reglas:
 
-- Las cuatro secciones siempre vienen, en este orden, aunque estén vacías. Un día sin menú devuelve las cuatro vacías.
-- Categoría admitida: `almuerzos → plato`, `carbohidratos → carbohidrato`, `ensaladas → ensalada`, `bebidas → bebida`. Otra categoría → 422 `REGLA_NEGOCIO`; plato ya en la sección → 409 `CONFLICTO`; plato o sección fuera de menú → 404; máximo 30 platos por sección.
+- **Una sección por categoría de plato** (§5), en el orden de las categorías, aunque estén vacías. El `nombre` de cada sección es el de su categoría (también en las base, para que el renombrado se vea); la `nota` de las base es fija y la de las nuevas se arma con su unidad. Crear una categoría agrega su sección vacía; editarla la renombra; eliminarla la quita (§5).
+- El plato debe ser de la categoría de la sección → si no, 422 `REGLA_NEGOCIO`; plato ya en la sección → 409 `CONFLICTO`; sección, plato o plato fuera del menú → 404; máximo 30 platos por sección.
 - Agregar deja el plato `activo = true`. Quitar no borra el plato del catálogo.
-- `nombre`, `kcal` y `precioCentimos` salen del catálogo (§5): si el plato se edita, el menú lo refleja.
+- `nombre`, `kcal` (por 100 g/ml), `precioCentimos` (por 100 g/ml, o por porción si hay `porcionFija`) y `porcionFija` salen del catálogo (§5): si el plato se edita, el menú lo refleja. La sección Ensaladas trae «Ensalada mediana» (150 g, S/ 3.00) y «Ensalada grande» (300 g, S/ 5.00).
 - Cada cambio es **inmediato** (no hay botón Publicar; pendiente P8). `dia` por defecto = hoy en `America/Lima`; las pantallas solo editan hoy.
 - Auditoría: `usuarioId` y fecha de cada cambio.
 
@@ -306,7 +342,7 @@ PedidoAdminDto = { id, codigo, dia, creadoEn,
   tipoEntrega: "delivery" | "recojo", franja: string /* "Inmediata" o "12:30 – 1:00" */,
   direccion: string | null, referencia: string | null,
   repartidor: { id, nombre } | null,
-  pago: { metodo: "yape" | "plin" | "transferencia", montoCentimos, numeroOperacion: string | null,
+  pago: { metodo: "yape" | "plin" | "transferencia", montoCentimos,
           capturaUrl: string | null, estado: "por_confirmar" | "confirmado" | "rechazado" },
   estado: "recibido" | "en_cocina" | "en_camino" | "listo_para_recoger" | "entregado",
   listoEnCocinaEn: fechaIso | null, totalCentimos,
@@ -316,11 +352,12 @@ ContadoresPorEtapaDto = { dia, total, porEtapa: { etapa, cantidad }[] /* las 7 e
 
 Reglas:
 
-- **Los gramos llegan calculados por el servidor** (porción según las kcal del almuerzo del cliente, §5). El admin nunca los recalcula. `bebida.gramos` son mililitros. Se agregó `{ nombre, gramos }` a ensalada y bebida (la spec decía solo el nombre) para sumar la producción del día (§11).
+- **Los gramos llegan calculados por el servidor** (porción según las kcal del almuerzo del cliente, §5). El admin nunca los recalcula. `bebida.gramos` son mililitros. Se agregó `{ nombre, gramos }` a ensalada y bebida (la spec decía solo el nombre) para sumar la producción del día (§11). La bebida por defecto es de **250 ml**; la ensalada es «Ensalada mediana» (150 g) o «Ensalada grande» (300 g). El detalle muestra «Ninguno · 0 ml» / «Ninguno · 0 g» cuando vienen `null`.
 - **Etapa** (no se guarda; ver `CEREBRO.md` §12.1): `recibido` + pago `por_confirmar` → `pago_por_confirmar`; + `rechazado` → `pago_rechazado`; + `confirmado` → `por_preparar`; `en_cocina` sin `listoEnCocinaEn` → `en_cocina`; `en_cocina` con `listoEnCocinaEn` o `listo_para_recoger` → `listo_para_entregar`; `en_camino`; `entregado`.
 - `?estado=` en la lista y en las URLs de la web (`/pedidos?estado=en_cocina`) es **una etapa**, no un estado de la web del cliente. Valores: `pago_por_confirmar`, `pago_rechazado`, `por_preparar`, `en_cocina`, `listo_para_entregar`, `en_camino`, `entregado`. `dia` por defecto = hoy en `America/Lima`. `q` busca en código y nombre del cliente (sin tildes ni mayúsculas). La lista va del código más nuevo al más antiguo.
 - **`PATCH /estado` solo permite estas transiciones** (otra → 409 `TRANSICION_INVALIDA`): `recibido → en_cocina` (solo con `pago.estado = confirmado`); recojo: `en_cocina → listo_para_recoger → entregado`; delivery: `en_camino → entregado`. **`en_cocina → en_camino` del delivery no se hace por aquí**: lo hace `POST /admin/entregas/{id}/asignar` (§12) porque necesita repartidor. Cada cambio agrega a `historialEstados` con `usuarioId` y hora.
-- Nunca viajan al admin: contraseñas ni datos de pago del cliente más allá de método, monto, n.º de operación y captura.
+- Nunca viajan al admin: contraseñas ni datos de pago del cliente más allá de método, monto y captura. **No existe número de operación** (25-nov-2026): nadie lo escribe; se quitó de pedidos y pagos.
+- `GET /admin/pedidos/{id}` alimenta el panel lateral de `/pedidos` y la ventana de detalle de `/pedidos-asignados` (§15). Ya no hay pantalla `/pedidos/{id}` en el admin.
 - Equivalencia con la web del cliente: los estados son los mismos (`recibido`, `en_cocina`, `en_camino`, `listo_para_recoger`, `entregado`); el backend agrega `pago.estado`, `listoEnCocinaEn` y `repartidorId` al pedido compartido. Para el cliente, un delivery con `listoEnCocinaEn` sigue como «en cocina» hasta que pasa a `en_camino`.
 - Códigos de error nuevos: 409 `TRANSICION_INVALIDA`.
 
@@ -344,7 +381,6 @@ PagoPendienteDto = {
   plato: string,
   metodo: "yape" | "plin" | "transferencia",
   montoCentimos,
-  numeroOperacion: string | null,
   capturaUrl: string | null,
 };
 PagoConfirmadoDto = { pedidoId, codigo, cliente, metodo, totalCentimos };
@@ -360,7 +396,7 @@ Reglas:
 - `GET /confirmados`: pedidos del `dia` (por defecto hoy en `America/Lima`) con `pago.estado = confirmado`, del código más nuevo al más antiguo.
 - `capturaUrl`: URL **firmada de corta duración** (o `null`). El frontend la muestra solo como `<img>` y solo acepta `https:`, `blob:` o `data:image/...`; hay que agregar el origen del backend a `img-src` de la CSP (SPEC 20).
 - **Cambio en la web del cliente**: necesita un endpoint para **reenviar la captura** de un pago rechazado (propuesta `POST /me/pedidos/{id}/comprobante`, multipart) que devuelva el pago a `por_confirmar`; entonces reaparece en `/admin/pagos/pendientes`.
-- Pendiente P5 del cerebro: la web del cliente hoy no pide el número de operación (`numeroOperacion` puede venir `null`). Pendiente de la spec: si el motivo debe ser obligatorio.
+- El pago se revisa por monto y captura; no hay número de operación (P5 cerrado el 25-nov-2026). Pendiente de la spec: si el motivo debe ser obligatorio.
 
 ## 10 · Cocina — cerrada (SPEC 12)
 
@@ -395,22 +431,31 @@ Reglas:
 
 Contrato: `src/api/produccion.contrato.ts`. Roles: `cocinero` y `administrador` (el repartidor recibe 403).
 
-| Método | Ruta                | Entrada                        | Respuesta                 |
-| ------ | ------------------- | ------------------------------ | ------------------------- |
-| `GET`  | `/admin/produccion` | `?dia=&plato=&pagina=&tamano=` | `200 ProduccionDelDiaDto` |
+| Método | Ruta                | Entrada                       | Respuesta                 |
+| ------ | ------------------- | ----------------------------- | ------------------------- |
+| `GET`  | `/admin/produccion` | `?dia=&tipo=&pagina=&tamano=` | `200 ProduccionDelDiaDto` |
 
 ```ts
-ProduccionDelDiaDto = { dia, porcionesAPreparar, porcionesPreparadas,
-  platosDelDia: string[] /* nombres de plato con pago confirmado ese día, para el filtro */,
-  componentes: Pagina<{ tipo: "plato" | "carbohidrato" | "ensalada" | "bebida",
-    nombre, porciones, gramosTotales, gramosPendientes }> }
+ProduccionDelDiaDto = {
+  dia,
+  porcionesAPreparar,
+  porcionesPreparadas,
+  componentes: Pagina<{
+    tipo: "plato" | "carbohidrato" | "ensalada" | "bebida";
+    nombre;
+    porciones;
+    gramosTotales;
+    gramosPendientes;
+  }>,
+};
 ```
 
 Reglas (las calcula el servidor):
 
 - Se consideran los pedidos del `dia` (por defecto hoy en `America/Lima`) con `pago.estado = confirmado`. `porcionesAPreparar` = cantidad de esos pedidos; `porcionesPreparadas` = los que ya están `listo_para_entregar`, `en_camino` o `entregado`.
 - `componentes` agrupa por `(tipo, nombre)` sumando los gramos de plato, carbohidrato, ensalada y bebida (ml) de cada pedido; `porciones` = cuántos pedidos incluyen ese componente; `gramosPendientes` = los gramos de los pedidos que todavía no están preparados. Orden: tipo (plato, carbohidrato, ensalada, bebida) y luego nombre. `tamano` máximo 50 (la pantalla usa 10).
-- `?plato=` (nombre exacto del plato) limita **todo** (indicadores y componentes) a los pedidos de ese plato; `platosDelDia` siempre trae todos los platos del día para poder cambiar de filtro. Un plato sin pedidos devuelve cero componentes.
+- `?tipo=` (`plato` · `carbohidrato` · `bebida` · `ensalada`; en pantalla «Menú», «Carbohidratos», «Bebidas», «Ensaladas») filtra **solo `componentes`** a ese tipo; los indicadores siempre son del día completo. Sin `tipo` trae todos. Tipo inválido → 422. Se quitaron `?plato=` y `platosDelDia` (25-nov-2026).
+- Las bebidas se muestran en **ml** (`gramosTotales` de una bebida son mililitros).
 - Requiere que cada pedido guarde `ensalada` y `bebida` con `{ nombre, gramos }` (ver §8).
 
 ## 12 · Entregas — cerrada (SPEC 14 y 15)
@@ -479,7 +524,7 @@ ResumenDiaDto = { dia, pedidos, entregados, ventasCentimos,
   pagosPorConfirmar,
   porEstado: { estado: EtapaPedido, cantidad }[]   /* las 7 etapas, en orden, siempre */,
   porFranja: { franja: string, cantidad }[]        /* "Inmediata" + franjas activas + cualquier otra con pedidos */,
-  platosMasPedidos: { plato, cantidad }[]          /* máximo 5, de mayor a menor */ }
+  platosMasPedidos: { plato, cantidad }[]          /* máximo 4, de mayor a menor */ }
 ContadoresDto = { pagosPorConfirmar?: number, porPreparar?: number, listos?: number }
 ```
 
@@ -491,3 +536,69 @@ Reglas (las calcula el servidor):
 - **Contadores del menú** (el frontend los consulta cada **15 s**): `administrador` → `pagosPorConfirmar` (todos los pagos pendientes, de cualquier día), `porPreparar` (etapa `por_preparar`, hoy) y `listos` (etapa `listo_para_entregar`, hoy); `cocinero` → solo `porPreparar`; `repartidor` → `{}`. Se usó la clave `listos` (la de la navegación) en lugar de `listosParaEntregar` que decía la spec.
 - Confirmar un pago o mover un pedido actualiza estos valores en ≤ 15 s (sondeo).
 - No se calcula el «promedio de kcal» del diseño.
+
+## 14 · Cuenta propia — cerrada en mock (SPEC 21)
+
+Contrato: `src/api/cuenta.contrato.ts`. Pantalla `/mi-perfil` (los tres roles). Los datos que muestra (nombre, correo, rol, iniciales) se leen de `GET /admin/sesion` (§3); **no hace falta un `GET` nuevo**.
+
+| Método | Ruta                   | Entrada                                 | Respuesta | Roles          |
+| ------ | ---------------------- | --------------------------------------- | --------- | -------------- |
+| `PUT`  | `/admin/me/contrasena` | `{ contrasenaActual, contrasenaNueva }` | `204`     | los tres roles |
+
+```ts
+CambiarContrasenaDto = {
+  contrasenaActual: string /* 1–128 */,
+  contrasenaNueva: string /* 12–128, distinta de contrasenaActual */,
+};
+```
+
+Errores:
+
+| Caso                                   | Respuesta                                                                               |
+| -------------------------------------- | --------------------------------------------------------------------------------------- |
+| Sin sesión o sesión vencida            | 401 `NO_AUTENTICADO`                                                                    |
+| Entrada inválida                       | 422 `VALIDACION` con `campos.contrasenaActual` / `campos.contrasenaNueva`               |
+| La contraseña actual no es correcta    | 422 `VALIDACION` con `campos.contrasenaActual = "La contraseña actual no es correcta."` |
+| Demasiados fallos de contraseña actual | 429 `DEMASIADOS_INTENTOS` con `campos.reintentarEn` (recomendado, mismas reglas que §3) |
+
+Reglas:
+
+- Cada usuario cambia **solo su propia** contraseña: el `id` sale de la sesión, nunca del cuerpo ni de la URL.
+- La contraseña actual incorrecta responde **422, no 401**: un 401 `NO_AUTENTICADO` haría que el frontend cierre la sesión.
+- Se guarda el nuevo `hashContrasena` (Argon2id) y se actualiza `actualizadoEn`. Se recomienda **cerrar las demás sesiones** del usuario y mantener la actual.
+- Se registra en la auditoría (`usuarioId`, fecha), nunca la contraseña.
+- Los fallos de contraseña actual cuentan para el bloqueo por intentos (§3) para evitar adivinarla con una sesión robada.
+- En el mock, la contraseña nueva solo vive en memoria (`reglas/credenciales.ts`), igual que las de usuarios nuevos (§2).
+
+## 15 · Pedidos asignados — cerrada en mock (SPEC 22)
+
+Contrato: `src/api/entregas.contrato.ts`. Pantalla `/pedidos-asignados` (solo `administrador`), grupo «Entregas» del menú.
+
+| Método | Ruta                        | Entrada               | Respuesta                 | Roles           |
+| ------ | --------------------------- | --------------------- | ------------------------- | --------------- |
+| `GET`  | `/admin/entregas/asignados` | `?dia=&repartidorId=` | `200 PedidosAsignadosDto` | `administrador` |
+
+```ts
+PedidoAsignadoDto = {
+  id, codigo, franja,
+  cliente: string, plato: string, direccion: string | null,
+  repartidor: { id, nombre },
+  estado: "en_camino" | "entregado",
+  asignadoEn: string /* ISO, último cambio a en_camino */,
+  entregadoEn: string | null /* ISO, último cambio a entregado */,
+};
+ResumenRepartidorDto = { id, nombre, enCamino: number, entregados: number };
+PedidosAsignadosDto = {
+  dia, enCamino, entregados,
+  repartidores: ResumenRepartidorDto[],
+  pedidos: PedidoAsignadoDto[],
+};
+```
+
+Reglas:
+
+- `dia` por defecto es hoy en `America/Lima`. Solo pedidos del día con `repartidor` y estado `en_camino` o `entregado`, del más reciente al más antiguo por `asignadoEn`.
+- `repartidorId` filtra `pedidos`, `enCamino` y `entregados`; `repartidores` siempre resume a todos (repartidores activos y los inactivos que tengan pedidos ese día), ordenados por nombre. La pantalla lo usa para los chips con su cantidad.
+- `asignadoEn` / `entregadoEn` salen de `historialEstados`. La pantalla consulta cada **15 s**.
+- Errores: sin sesión 401; cocinero o repartidor 403 `SIN_PERMISO`; `dia` o `repartidorId` inválidos 422 `VALIDACION`. Un `repartidorId` válido sin pedidos devuelve `pedidos: []`.
+- Al pulsar el código del pedido se abre una **ventana** con el detalle (alergias, notas, plato y carbohidrato en g, bebida en ml, ensalada en g, cubiertos, entrega, repartidor, pago y total) que se carga con `GET /admin/pedidos/{id}` (§8). No se navega a otra pantalla.

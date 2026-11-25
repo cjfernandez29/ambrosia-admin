@@ -35,6 +35,13 @@ export function crearRepositorioConfiguracionMock(
         aConfiguracion(servidorMock.configuracion.guardarZonas({ zonas })),
       );
     },
+    async guardarPuntosRecojo(puntosRecojo) {
+      await esperar(retrasoMs);
+      // TODO: PUT /admin/configuracion/puntos-recojo (BACKEND.md §4).
+      return conErroresDeDominio(() =>
+        aConfiguracion(servidorMock.configuracion.guardarPuntosRecojo({ puntosRecojo })),
+      );
+    },
     async guardarMetodosPago(metodosPago) {
       await esperar(retrasoMs);
       // TODO: PUT /admin/configuracion/metodos-pago (BACKEND.md §4).

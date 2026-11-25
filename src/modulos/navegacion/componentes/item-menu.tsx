@@ -9,29 +9,19 @@ import { colores, espacios, familias, radios } from "@/styles";
 import { textosNavegacion } from "./navegacion.textos";
 import type { SeccionNavegacion } from "./secciones-navegacion";
 
-export type FormaItemMenu = "columna" | "fila";
-
 export interface PropsItemMenu {
   seccion: SeccionNavegacion;
   activo: boolean;
   contador?: number | null;
-  forma?: FormaItemMenu;
   alNavegar?: () => void;
 }
 
-export function ItemMenu({
-  seccion,
-  activo,
-  contador = null,
-  forma = "columna",
-  alNavegar,
-}: PropsItemMenu) {
+export function ItemMenu({ seccion, activo, contador = null, alNavegar }: PropsItemMenu) {
   const mostrarAviso = useAvisos((estado) => estado.mostrar);
-  const enFila = forma === "fila";
   const { bloqueada } = seccion;
 
   const estilo = {
-    width: enFila ? "auto" : "100%",
+    width: "100%",
     flexShrink: 0,
     minHeight: espacios.alturas.itemMenuAdmin,
     px: 1.5,
@@ -44,7 +34,7 @@ export function ItemMenu({
     fontSize: 14,
     fontWeight: activo ? 800 : 700,
     textAlign: "left",
-    whiteSpace: enFila ? "nowrap" : "normal",
+    whiteSpace: "normal",
     transition: "background-color .15s ease",
     "&:hover": { backgroundColor: activo ? colores.activoSuave : colores.suave },
     "&.Mui-focusVisible": { outline: `3px solid ${colores.verdeHoja}`, outlineOffset: 2 },

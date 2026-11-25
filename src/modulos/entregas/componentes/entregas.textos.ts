@@ -2,7 +2,7 @@ export const textosEntregas = {
   asignar: {
     titulo: "Asignar entregas",
     descripcion:
-      "Aquí llegan los pedidos que cocina ya terminó de preparar. Elige Entrega directa si el cliente lo recoge en el local, o Delivery para asignar un repartidor.",
+      "Aquí llegan los pedidos que cocina ya terminó de preparar. Los de recojo se marcan con Entrega directa; los de delivery se asignan a un repartidor.",
     listos: "Listos para entregar",
     contador: (cantidad: number) =>
       cantidad === 1 ? "1 pedido listo" : `${cantidad} pedidos listos`,

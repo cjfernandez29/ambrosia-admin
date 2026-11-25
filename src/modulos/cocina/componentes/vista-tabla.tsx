@@ -4,7 +4,7 @@ import Box from "@mui/material/Box";
 import { useState } from "react";
 import {
   BotonPrincipal,
-  BotonSecundario,
+  PastillaEstado,
   TablaPaginada,
   type ColumnaTabla,
 } from "@/shared/componentes";
@@ -82,7 +82,9 @@ export function VistaTabla({
       id: "estado",
       encabezado: textos.tabla.columnas.estado,
       esencial: true,
-      celda: (fila) => textos.columnas[fila.etapa],
+      celda: (fila) => (
+        <PastillaEstado tono={fila.etapa}>{textos.columnas[fila.etapa]}</PastillaEstado>
+      ),
     },
     {
       id: "acciones",
@@ -93,19 +95,27 @@ export function VistaTabla({
         return (
           <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
             {accion === "empezar" ? (
-              <BotonPrincipal deshabilitado={ocupado} onClick={() => alEmpezar(fila)}>
+              <BotonPrincipal
+                tono="naranja"
+                deshabilitado={ocupado}
+                onClick={() => alEmpezar(fila)}
+              >
                 {textos.acciones.empezarPedido(fila.codigo)}
               </BotonPrincipal>
             ) : null}
             {accion === "listo" ? (
-              <BotonPrincipal deshabilitado={ocupado} onClick={() => alMarcarListo(fila)}>
+              <BotonPrincipal
+                tono="hoja"
+                deshabilitado={ocupado}
+                onClick={() => alMarcarListo(fila)}
+              >
                 {textos.acciones.listoPedido(fila.codigo)}
               </BotonPrincipal>
             ) : null}
             {fila.etapa === "listo_para_entregar" ? (
-              <BotonSecundario onClick={() => alVerEtiqueta(fila)}>
+              <BotonPrincipal tono="bosque" onClick={() => alVerEtiqueta(fila)}>
                 {textos.acciones.etiquetaPedido(fila.codigo)}
-              </BotonSecundario>
+              </BotonPrincipal>
             ) : null}
           </Box>
         );

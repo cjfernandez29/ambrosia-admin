@@ -10,6 +10,7 @@ import {
   Interruptor,
   PastillaEstado,
   Pista,
+  ProveedorRanuraEncabezado,
   TarjetaIndicador,
 } from "@/shared/componentes";
 import { renderizarConProveedores } from "@/shared/tests/setup/render-with-providers";
@@ -131,5 +132,29 @@ describe("EncabezadoAdmin", () => {
     expect(screen.getByText("Sábado 31 de octubre")).toBeInTheDocument();
     expect(screen.getByText("Todos los pedidos del día.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Crear" })).toBeInTheDocument();
+  });
+
+  it("sin proveedor no pinta la ranura", () => {
+    renderizarConProveedores(<EncabezadoAdmin titulo="Pedidos" />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("pinta la ranura del proveedor después de la fecha y se registra mientras está montado", () => {
+    const quitar = vi.fn();
+    const registrar = vi.fn(() => quitar);
+    const { unmount } = renderizarConProveedores(
+      <ProveedorRanuraEncabezado
+        contenido={<button type="button">Usuario</button>}
+        registrar={registrar}
+      >
+        <EncabezadoAdmin titulo="Pedidos" fecha={new Date("2026-10-31T15:00:00Z")} />
+      </ProveedorRanuraEncabezado>,
+    );
+    const fecha = screen.getByText("Sábado 31 de octubre");
+    const boton = screen.getByRole("button", { name: "Usuario" });
+    expect(fecha.compareDocumentPosition(boton)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(registrar).toHaveBeenCalledOnce();
+    unmount();
+    expect(quitar).toHaveBeenCalledOnce();
   });
 });

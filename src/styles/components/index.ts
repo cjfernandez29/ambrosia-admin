@@ -15,6 +15,7 @@ import { aviso, contenidoAviso } from "./snackbar";
 import { iconoPaso, etiquetaPaso, conectorPaso } from "./stepper";
 import { campoTexto, campoContorno, etiquetaCampo } from "./text-field";
 import { interruptor } from "./switch";
+import { itemMenu, menu } from "./menu";
 import { celdaTabla, filaTabla } from "./table";
 import { pestana, pestanas } from "./tabs";
 import { pista } from "./tooltip";
@@ -49,6 +50,8 @@ export const componentesTema: Components<Theme> = {
   MuiTableRow: filaTabla,
   MuiSwitch: interruptor,
   MuiTooltip: pista,
+  MuiMenu: menu,
+  MuiMenuItem: itemMenu,
   MuiTabs: pestanas,
   MuiTab: pestana,
 };

@@ -51,6 +51,43 @@ describe("repositorio de configuración (mock)", () => {
       activo: metodo.id === "yape",
     }));
     expect((await repositorio.guardarMetodosPago(metodos)).metodosPago[1]?.activo).toBe(false);
+
+    const conPuntos = await repositorio.guardarPuntosRecojo([
+      { ...actual.puntosRecojo[0]!, direccion: "Av. Balta 123" },
+    ]);
+    expect(conPuntos.puntosRecojo).toEqual([
+      { ...actual.puntosRecojo[0]!, direccion: "Av. Balta 123" },
+    ]);
+    expect((await repositorio.obtener()).puntosRecojo).toHaveLength(1);
+  });
+
+  it("agrega elementos nuevos y el servidor les asigna un id", async () => {
+    const repositorio = crearRepositorioConfiguracionMock(0);
+    const actual = await repositorio.obtener();
+
+    const conFranja = await repositorio.guardarFranjas([
+      ...actual.franjas,
+      { inicio: "11:30", fin: "12:00", activa: true },
+    ]);
+    expect(conFranja.franjas[0]).toMatchObject({ inicio: "11:30", id: expect.any(String) });
+
+    const conZona = await repositorio.guardarZonas([
+      ...actual.zonas,
+      { nombre: "Lambayeque", costoCentimos: 900, activa: true },
+    ]);
+    expect(conZona.zonas.at(-1)?.id).toMatch(/^zona-/);
+
+    const conMetodo = await repositorio.guardarMetodosPago([
+      { nombre: "Tunki", nota: "Con captura.", activo: true },
+    ]);
+    expect(conMetodo.metodosPago).toEqual([
+      {
+        id: expect.stringMatching(/^metodo-/),
+        nombre: "Tunki",
+        nota: "Con captura.",
+        activo: true,
+      },
+    ]);
   });
 
   it("traduce el 403 a ErrorSinPermiso para el cocinero", async () => {

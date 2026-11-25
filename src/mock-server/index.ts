@@ -4,9 +4,10 @@ import { olvidarContrasenas } from "./reglas/credenciales";
 import { handlerClientes } from "./handlers/clientes";
 import { handlerCocina } from "./handlers/cocina";
 import { handlerConfiguracion } from "./handlers/configuracion";
+import { handlerCuenta } from "./handlers/cuenta";
 import { handlerDashboard } from "./handlers/dashboard";
-import { handlerDemo } from "./handlers/demo";
 import { handlerEntregas } from "./handlers/entregas";
+import { handlerCategoriasPlato } from "./handlers/categorias-plato";
 import { handlerMenuDelDia } from "./handlers/menu-del-dia";
 import { handlerPagos } from "./handlers/pagos";
 import { handlerPedidos } from "./handlers/pedidos";
@@ -22,6 +23,7 @@ export const servidorMock = {
   sesion: handlerSesion,
   configuracion: handlerConfiguracion,
   platos: handlerPlatos,
+  categoriasPlato: handlerCategoriasPlato,
   menuDelDia: handlerMenuDelDia,
   clientes: handlerClientes,
   pedidos: handlerPedidos,
@@ -31,7 +33,7 @@ export const servidorMock = {
   entregas: handlerEntregas,
   dashboard: handlerDashboard,
   usuarios: handlerUsuarios,
-  demo: handlerDemo,
+  cuenta: handlerCuenta,
 } as const;
 
 export function reiniciarServidorMock(escenario: NombreEscenarioMock = "demo"): void {

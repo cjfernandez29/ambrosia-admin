@@ -1,5 +1,4 @@
 import {
-  SECCIONES_MENU,
   crearErrorApi,
   esquemaAgregarPlatoMenuDto,
   esquemaCambiarDisponibilidadDto,
@@ -7,33 +6,43 @@ import {
   esquemaDiaIso,
   esquemaId,
   esquemaSeccionMenuIdDto,
+  type CategoriaPlatoDto,
   type MenuDelDiaAdminDto,
-  type SeccionMenuIdDto,
 } from "@/api";
 import { claveDiaLima } from "@/shared/utils/dates";
 import { escribirDb, leerDb, type Db, type MenuDiaDb } from "../db";
 import { exigirRol } from "../reglas/permisos";
-import { INFO_SECCIONES_MENU } from "../reglas/secciones-menu";
+import { infoSeccionMenu } from "../reglas/secciones-menu";
 import { ahora, validarEntrada } from "../utils";
 
 const ROLES = ["administrador"] as const;
 
-export function menuVacio(): MenuDiaDb {
-  return { almuerzos: [], carbohidratos: [], ensaladas: [], bebidas: [] };
-}
+type EntradasSeccion = NonNullable<MenuDiaDb[string]>;
 
 function diaDe(dia: string | undefined): string {
   return dia ?? claveDiaLima(ahora());
 }
 
+function entradasDe(db: Db, dia: string, seccion: string): EntradasSeccion {
+  return db.menusDelDia[dia]?.[seccion] ?? [];
+}
+
+function buscarSeccion(db: Db, seccion: unknown): CategoriaPlatoDto {
+  const id = validarEntrada(esquemaSeccionMenuIdDto, seccion);
+  const categoria = db.categoriasPlato.find((candidata) => candidata.id === id);
+  if (!categoria) throw crearErrorApi("NO_ENCONTRADO", "La sección del menú no existe.");
+  return categoria;
+}
+
 function aDto(db: Db, dia: string): MenuDelDiaAdminDto {
-  const menu = db.menusDelDia[dia] ?? menuVacio();
   return {
     dia,
-    secciones: SECCIONES_MENU.map((id) => ({
-      id,
-      ...INFO_SECCIONES_MENU[id],
-      platos: menu[id].flatMap(({ platoId, activo }) => {
+    secciones: db.categoriasPlato.map((categoria) => ({
+      id: categoria.id,
+      ...infoSeccionMenu(categoria),
+      categoria: categoria.id,
+      unidad: categoria.unidad,
+      platos: entradasDe(db, dia, categoria.id).flatMap(({ platoId, activo }) => {
         const plato = db.platos.find(({ id: candidato }) => candidato === platoId);
         return plato
           ? [
@@ -42,6 +51,7 @@ function aDto(db: Db, dia: string): MenuDelDiaAdminDto {
                 nombre: plato.nombre,
                 kcal: plato.totales.kcal,
                 precioCentimos: plato.precioCentimos,
+                porcionFija: plato.porcionFija,
                 activo,
               },
             ]
@@ -51,18 +61,18 @@ function aDto(db: Db, dia: string): MenuDelDiaAdminDto {
   };
 }
 
-function guardar(dia: string, seccion: SeccionMenuIdDto, entradas: MenuDiaDb[SeccionMenuIdDto]) {
+function guardar(dia: string, seccion: string, entradas: EntradasSeccion) {
   return escribirDb((actual) => ({
     ...actual,
     menusDelDia: {
       ...actual.menusDelDia,
-      [dia]: { ...(actual.menusDelDia[dia] ?? menuVacio()), [seccion]: entradas },
+      [dia]: { ...(actual.menusDelDia[dia] ?? {}), [seccion]: entradas },
     },
   }));
 }
 
-function exigirEnMenu(db: Db, dia: string, seccion: SeccionMenuIdDto, platoId: string) {
-  const entradas = (db.menusDelDia[dia] ?? menuVacio())[seccion];
+function exigirEnMenu(db: Db, dia: string, seccion: string, platoId: string) {
+  const entradas = entradasDe(db, dia, seccion);
   if (!entradas.some((entrada) => entrada.platoId === platoId)) {
     throw crearErrorApi("NO_ENCONTRADO", "El plato no está en esta sección del menú.");
   }
@@ -79,16 +89,16 @@ export const handlerMenuDelDia = {
 
   agregarPlato(seccion: unknown, entrada: unknown): MenuDelDiaAdminDto {
     exigirRol(leerDb(), ROLES);
-    const id = validarEntrada(esquemaSeccionMenuIdDto, seccion);
-    const { platoId, dia: diaEntrada } = validarEntrada(esquemaAgregarPlatoMenuDto, entrada);
     const db = leerDb();
+    const { id } = buscarSeccion(db, seccion);
+    const { platoId, dia: diaEntrada } = validarEntrada(esquemaAgregarPlatoMenuDto, entrada);
     const dia = diaDe(diaEntrada);
     const plato = db.platos.find(({ id: candidato }) => candidato === platoId);
     if (!plato) throw crearErrorApi("NO_ENCONTRADO", "El plato no existe en el catálogo.");
-    if (plato.categoria !== INFO_SECCIONES_MENU[id].categoria) {
+    if (plato.categoria !== id) {
       throw crearErrorApi("REGLA_NEGOCIO", "El plato no es de la categoría de esta sección.");
     }
-    const entradas = (db.menusDelDia[dia] ?? menuVacio())[id];
+    const entradas = entradasDe(db, dia, id);
     if (entradas.some((existente) => existente.platoId === platoId)) {
       throw crearErrorApi("CONFLICTO", "El plato ya está en esta sección.");
     }
@@ -97,10 +107,10 @@ export const handlerMenuDelDia = {
 
   quitarPlato(seccion: unknown, platoId: unknown, diaEntrada?: unknown): MenuDelDiaAdminDto {
     exigirRol(leerDb(), ROLES);
-    const id = validarEntrada(esquemaSeccionMenuIdDto, seccion);
+    const db = leerDb();
+    const { id } = buscarSeccion(db, seccion);
     const idPlato = validarEntrada(esquemaId, platoId);
     const dia = diaDe(validarEntrada(esquemaDiaIso.optional(), diaEntrada));
-    const db = leerDb();
     const entradas = exigirEnMenu(db, dia, id, idPlato);
     return aDto(
       guardar(
@@ -114,10 +124,10 @@ export const handlerMenuDelDia = {
 
   cambiarDisponibilidad(seccion: unknown, platoId: unknown, entrada: unknown): MenuDelDiaAdminDto {
     exigirRol(leerDb(), ROLES);
-    const id = validarEntrada(esquemaSeccionMenuIdDto, seccion);
+    const db = leerDb();
+    const { id } = buscarSeccion(db, seccion);
     const idPlato = validarEntrada(esquemaId, platoId);
     const { activo, dia: diaEntrada } = validarEntrada(esquemaCambiarDisponibilidadDto, entrada);
-    const db = leerDb();
     const dia = diaDe(diaEntrada);
     const entradas = exigirEnMenu(db, dia, id, idPlato);
     return aDto(

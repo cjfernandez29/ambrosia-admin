@@ -1,15 +1,28 @@
 import {
   esquemaGuardarFranjasDto,
   esquemaGuardarMetodosPagoDto,
+  esquemaGuardarPuntosRecojoDto,
   esquemaGuardarZonasDto,
   esquemaHorarioPedidosDto,
   type ConfiguracionDto,
 } from "@/api";
 import { escribirDb, leerDb } from "../db";
 import { exigirRol } from "../reglas/permisos";
-import { validarEntrada } from "../utils";
+import { generarId, validarEntrada } from "../utils";
 
 const ROLES = ["administrador"] as const;
+
+function conId<T extends { id?: string | undefined }>(
+  items: readonly T[],
+  prefijo: string,
+): (Omit<T, "id"> & { id: string })[] {
+  return items.map((item) => ({ ...item, id: item.id ?? generarId(prefijo) }));
+}
+
+function guardarBloque(cambio: Partial<ConfiguracionDto>): ConfiguracionDto {
+  return escribirDb((db) => ({ ...db, configuracion: { ...db.configuracion, ...cambio } }))
+    .configuracion;
+}
 
 export const handlerConfiguracion = {
   obtener(): ConfiguracionDto {
@@ -21,28 +34,31 @@ export const handlerConfiguracion = {
   guardarPedidos(entrada: unknown): ConfiguracionDto {
     exigirRol(leerDb(), ROLES);
     const pedidos = validarEntrada(esquemaHorarioPedidosDto, entrada);
-    return escribirDb((db) => ({ ...db, configuracion: { ...db.configuracion, pedidos } }))
-      .configuracion;
+    return guardarBloque({ pedidos });
   },
 
   guardarFranjas(entrada: unknown): ConfiguracionDto {
     exigirRol(leerDb(), ROLES);
     const { franjas } = validarEntrada(esquemaGuardarFranjasDto, entrada);
-    return escribirDb((db) => ({ ...db, configuracion: { ...db.configuracion, franjas } }))
-      .configuracion;
+    const ordenadas = conId(franjas, "franja").sort((a, b) => a.inicio.localeCompare(b.inicio));
+    return guardarBloque({ franjas: ordenadas });
   },
 
   guardarZonas(entrada: unknown): ConfiguracionDto {
     exigirRol(leerDb(), ROLES);
     const { zonas } = validarEntrada(esquemaGuardarZonasDto, entrada);
-    return escribirDb((db) => ({ ...db, configuracion: { ...db.configuracion, zonas } }))
-      .configuracion;
+    return guardarBloque({ zonas: conId(zonas, "zona") });
+  },
+
+  guardarPuntosRecojo(entrada: unknown): ConfiguracionDto {
+    exigirRol(leerDb(), ROLES);
+    const { puntosRecojo } = validarEntrada(esquemaGuardarPuntosRecojoDto, entrada);
+    return guardarBloque({ puntosRecojo: conId(puntosRecojo, "recojo") });
   },
 
   guardarMetodosPago(entrada: unknown): ConfiguracionDto {
     exigirRol(leerDb(), ROLES);
     const { metodosPago } = validarEntrada(esquemaGuardarMetodosPagoDto, entrada);
-    return escribirDb((db) => ({ ...db, configuracion: { ...db.configuracion, metodosPago } }))
-      .configuracion;
+    return guardarBloque({ metodosPago: conId(metodosPago, "metodo") });
   },
 };

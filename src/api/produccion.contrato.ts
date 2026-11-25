@@ -17,13 +17,12 @@ export const esquemaProduccionDelDiaDto = z.object({
   dia: esquemaDiaIso,
   porcionesAPreparar: z.number().int().min(0),
   porcionesPreparadas: z.number().int().min(0),
-  platosDelDia: z.array(z.string().min(1).max(80)).max(200),
   componentes: esquemaPaginaDe(esquemaComponenteProduccionDto),
 });
 
 export const esquemaConsultaProduccionDto = esquemaConsultaPagina.extend({
   dia: esquemaDiaIso.optional(),
-  plato: z.string().trim().min(1).max(80).optional(),
+  tipo: esquemaTipoComponenteProduccionDto.optional(),
 });
 
 export type TipoComponenteProduccionDto = z.infer<typeof esquemaTipoComponenteProduccionDto>;
