@@ -23,20 +23,27 @@ function Fila({ etiqueta, valor }: { etiqueta: string; valor: string }) {
 }
 
 export function textoGramos(item: ItemPorcion | null): string {
-  return item ? `${item.nombre} · ${textos.gramos(item.gramos)}` : textos.ninguno;
+  return `${item?.nombre ?? textos.ninguno} · ${textos.gramos(item?.gramos ?? 0)}`;
 }
 
 export function textoMililitros(item: ItemPorcion | null): string {
-  return item ? `${item.nombre} · ${textos.mililitros(item.gramos)}` : textos.ninguno;
+  return `${item?.nombre ?? textos.ninguno} · ${textos.mililitros(item?.gramos ?? 0)}`;
+}
+
+export function ResumenPorcionesCocina({ pedido }: { pedido: PedidoCocina }) {
+  return (
+    <Box component="dl" aria-label={textos.porciones} sx={{ m: 0, display: "grid", gap: 0.5 }}>
+      <Fila etiqueta={textos.plato} valor={textoGramos(pedido.plato)} />
+      <Fila etiqueta={textos.carbohidratos} valor={textoGramos(pedido.carbohidrato)} />
+      <Fila etiqueta={textos.bebida} valor={textoMililitros(pedido.bebida)} />
+      <Fila etiqueta={textos.ensalada} valor={textoGramos(pedido.ensalada)} />
+    </Box>
+  );
 }
 
 export function DetallePedidoCocina({ pedido }: { pedido: PedidoCocina }) {
   return (
     <Box component="dl" sx={{ m: 0, display: "grid", gap: 0.75 }}>
-      <Fila etiqueta={textos.plato} valor={textoGramos(pedido.plato)} />
-      <Fila etiqueta={textos.carbohidratos} valor={textoGramos(pedido.carbohidrato)} />
-      <Fila etiqueta={textos.bebida} valor={textoMililitros(pedido.bebida)} />
-      <Fila etiqueta={textos.ensalada} valor={textoGramos(pedido.ensalada)} />
       <Fila etiqueta={textos.cubiertos} valor={pedido.cubiertos ? textos.si : textos.no} />
       <Fila
         etiqueta={textos.alergias}

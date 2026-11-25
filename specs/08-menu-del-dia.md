@@ -1,6 +1,8 @@
 # SPEC 08 · Menú del día
 
 > Estado: **implementada** (21-nov-2026) · Depende de: 07 · Guía: `specs/00-guia-specs.md` · Diseño: "Menú del día"
+>
+> **Ampliada por la SPEC 24** (25-nov-2026): las secciones son una por categoría de plato y se pueden agregar categorías.
 
 ## 1 · Objetivo
 

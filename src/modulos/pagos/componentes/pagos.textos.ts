@@ -22,8 +22,6 @@ export const textosPagos = {
     metodo: "Método de pago",
     monto: "Monto",
     pedido: "Nº de pedido",
-    operacion: "Nº de operación",
-    sinOperacion: "No indicado",
     confirmar: "Confirmar pago",
     rechazar: "Rechazar",
   },

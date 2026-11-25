@@ -12,11 +12,11 @@ export function crearRepositorioProduccionMock(
   return {
     async obtener(filtro) {
       await esperar(retrasoMs);
-      // TODO: GET /admin/produccion?dia=&plato=&pagina=&tamano= (BACKEND.md §11).
+      // TODO: GET /admin/produccion?dia=&tipo=&pagina=&tamano= (BACKEND.md §11).
       return conErroresDeDominio(() =>
         aProduccionDelDia(
           servidorMock.produccion.obtener({
-            plato: filtro.plato ?? undefined,
+            tipo: filtro.tipo ?? undefined,
             pagina: filtro.pagina,
             tamano: TAMANO_PAGINA_PRODUCCION,
           }),

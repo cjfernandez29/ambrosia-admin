@@ -7,7 +7,16 @@ export const textosProduccion = {
     preparadas: "Porciones preparadas",
     detallePreparadas: (porcentaje: number) => `${porcentaje} % del total`,
   },
-  filtro: { etiqueta: "Plato de comida", todos: "Todos los platos" },
+  filtro: {
+    etiqueta: "Filtrar por comida",
+    todos: "Todos",
+    tipos: {
+      plato: "Menú",
+      carbohidrato: "Carbohidratos",
+      bebida: "Bebidas",
+      ensalada: "Ensaladas",
+    },
+  },
   cargando: "Cargando la producción del día",
   errorCarga: {
     titulo: "No pudimos cargar la producción",
@@ -19,10 +28,9 @@ export const textosProduccion = {
     unidad: "comidas",
     vacio: "No hay comidas para este filtro.",
     columnas: { comida: "Comida", porciones: "Porciones", total: "Total del día" },
-    gramos: (gramos: number) => `${gramos} g`,
-    pendientes: (gramos: number) => `${gramos} g por preparar`,
+    cantidad: (valor: number, unidad: string) => `${valor} ${unidad}`,
     tipos: {
-      plato: "Plato",
+      plato: "Menú",
       carbohidrato: "Carbohidrato",
       ensalada: "Ensalada",
       bebida: "Bebida",

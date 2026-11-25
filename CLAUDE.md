@@ -23,7 +23,7 @@ Diseño: canvas en claude.ai `https://claude.ai/artifact/4sGXa9Y9FN3DYiPeSWW7aX`
 
 ## Estado del proyecto
 
-SPEC 01 · Base **implementada** (21-nov-2026): copiada de `ambrosia-frontend` y adaptada: `src/styles/` (punto de quiebre `escritorioAmplio` 1536 px = 2xl), `src/shared/`, `src/app/` raíz, ESLint con los 14 módulos del admin, Vitest, cabeceras de seguridad (sin geolocalización ni mapas), `pnpm dev` en el puerto **3001**, escenario mock `demo`. Usuarios mock del equipo en `src/mock-server/seed.ts` (contraseña `12345`).
+SPEC 01 · Base **implementada** (21-nov-2026): copiada de `ambrosia-frontend` y adaptada: `src/styles/` (punto de quiebre `escritorioAmplio` 1536 px = 2xl), `src/shared/`, `src/app/` raíz, ESLint con los 14 módulos del admin, Vitest, cabeceras de seguridad (sin geolocalización ni mapas), `pnpm dev` en el puerto **3005**, escenario mock `demo`. Usuarios mock del equipo en `src/mock-server/seed.ts` (contraseña `12345`).
 
 SPEC 02 · Sistema de diseño **implementada** (21-nov-2026): tokens del admin (`fondoAdmin`, colores por etapa del pedido, alturas 44/46 px, tipografía en 4 tamaños), overrides de tabla, switch, tooltip y pestañas, `calcularPaginacion` en `shared/utils/pagination.ts` y componentes `TablaPaginada`, `Paginacion`, `TarjetaIndicador`, `PastillaEstado`, `InsigniaContador`, `FiltrosChips`, `Buscador`, `Interruptor`, `EtiquetaAlergia`, `AvisoBloqueo`, `Pista`, `EncabezadoAdmin`; muestra en `/sistema-diseno` (solo desarrollo). En pruebas, `simularAncho()` de `shared/tests/setup/simular-ancho.ts`.
 
@@ -35,7 +35,15 @@ SPEC 04 · Autenticación **implementada** (21-nov-2026): módulo `autenticacion
 
 SPEC 05 · Navegación **implementada** (21-nov-2026): módulo `navegacion` (`EstructuraAdmin` en 4 tamaños, menú por rol, Suscripciones bloqueada, `PantallaProvisional`, `metadataDeSeccion`), layout `(admin)` y una página provisional por ruta. Las insignias reciben `contadores={null}` hasta la SPEC 16. Falta la revisión visual en navegador a 375 / 768 / 1280 / 1536 px.
 
-SPEC 06 a 19 **implementadas** (21-nov-2026): configuración, platos y calorías, menú del día, clientes, pedidos y detalle (núcleo `db.pedidos` + etapas), pagos por confirmar, cocina y etiqueta (80 × 100 mm con `window.print()`), producción, asignar entregas y mis entregas (módulo `entregas`), dashboard y contadores del menú (sondeo 15 s), usuarios y roles, suscripciones bloqueada y cierre de calidad (recorrido completo por rol, `X-Robots-Tag`, botón «Reiniciar datos», README y `src/api/README.md`). `BACKEND.md` tiene todas las secciones cerradas.
+SPEC 06 a 19 **implementadas** (21-nov-2026): configuración, platos y calorías, menú del día, clientes, pedidos y detalle (núcleo `db.pedidos` + etapas), pagos por confirmar, cocina y etiqueta (80 × 100 mm con `window.print()`), producción, asignar entregas y mis entregas (módulo `entregas`), dashboard y contadores del menú (sondeo 15 s), usuarios y roles, suscripciones bloqueada y cierre de calidad (recorrido completo por rol, `X-Robots-Tag`, botón «Reiniciar datos» —quitado en la SPEC 23—, README y `src/api/README.md`). `BACKEND.md` tiene todas las secciones cerradas.
+
+SPEC 21 · Mi perfil y menú de usuario **implementada en mock** (24-nov-2026): menú lateral desde 1350 px (`anchoMenuLateralFijo`, 272 px) y ☰ por debajo (barra de 64 px desde tablet), sin secciones en fila; `navegacion/menu-usuario.tsx` (Mi perfil / Cerrar sesión, estilos en `styles/components/menu.ts`), "Cerrar sesión" bajo la última sección, `ConfirmacionCerrarSesion`, `metadataDePagina`; módulo `mi-perfil` y `/mi-perfil` (los tres roles) con `PUT /admin/me/contrasena` (`src/api/cuenta.contrato.ts`, `handlers/cuenta.ts`; contraseña actual incorrecta = 422, nunca 401). Rol `administrador` = "Administrador"; el botón de usuario muestra `nombreCorto` (`shared/utils/short-name.ts`). Márgenes verticales de pantalla reducidos (`margenPantalla.*.vertical`, encabezado `mb` 12 px). Dashboard: 7 bloques de estado en una fila, máximo 4 platos más pedidos y gráficos de la misma altura. Backend en `BACKEND.md` §14.
+
+SPEC 22 · Menú agrupado y pedidos asignados **implementada en mock** (24-nov-2026): menú lateral y desplegable en acordeón (`navegacion/grupo-menu.tsx`, `gruposNavegacion`, `agruparSecciones`, un grupo abierto a la vez, Dashboard suelto arriba y Cerrar sesión al final); desde 1350 px el botón de usuario sale del pie del menú y va en el encabezado a la derecha de la fecha (`ProveedorRanuraEncabezado` en `shared/componentes/ranura-encabezado.tsx`, con respaldo arriba a la derecha si la pantalla no tiene encabezado); módulo `seguimiento-entregas` y `/pedidos-asignados` (solo administrador) con `GET /admin/entregas/asignados` (filtro `repartidorId`, chips por repartidor, sondeo 15 s). Backend en `BACKEND.md` §15.
+
+SPEC 23 · Configuración editable **implementada en mock** (24-nov-2026): en `/configuracion` se agregan y quitan franjas, zonas, puntos de recojo y métodos de pago (`useFilasEditables`, `BotonAgregar`, `BotonQuitar`); cada `PUT` reemplaza la lista completa, los elementos sin `id` son nuevos y el servidor les asigna uno (`conId` en `handlers/configuracion.ts`); nuevo `PUT /admin/configuracion/puntos-recojo`; `MetodoPagoDto.id` es libre (`METODOS_PAGO` queda solo para el pedido). Se quitó «Datos de demostración» (bloque, `ReiniciadorDatos`, `servidorMock.demo`). Backend en `BACKEND.md` §4.
+
+SPEC 24 · Platos por 100 g y categorías **implementada en mock** (25-nov-2026): el plato guarda solo gramos de proteína, carbohidratos y grasa por 100 g (100 ml si su categoría usa ml) y el precio de esa base; kcal 4/4/9 (`calcularKcalMacros` en el dominio para la vista en vivo, `calcularTotalesPlato` en el mock); sin componentes, intercambios, ingredientes, alérgenos ni vista previa; sin postres. Formulario del diseño (`formulario-plato.tsx` + `tabla-macros-plato.tsx`, código de `GET /admin/platos/siguiente-codigo`). Categorías como datos (`db.categoriasPlato`, `GET/POST /admin/categorias-plato`, `handlers/categorias-plato.ts`): 4 base (`plato` = «Menú») y las que crea el administrador con «Agregar categoría» en `/menu-del-dia` (`VentanaCrearCategoria` exportada por `platos`). El menú del día tiene una sección por categoría (`seccion.id === categoria.id`, `db.menusDelDia[dia][categoria]`). Backend en `BACKEND.md` §5–6.
 
 Siguiente: **SPEC 20 · Backend real** (adaptadores `http/`, cookie de sesión, CSRF, `proxy.ts`, CSP con nonce). Hoja de ruta en `CEREBRO.md` §11. Falta la revisión visual en navegador a 375 / 768 / 1280 / 1536 px de las pantallas nuevas y decidir los pendientes de `CEREBRO.md` §12.
 
@@ -43,7 +51,7 @@ Siguiente: **SPEC 20 · Backend real** (adaptadores `http/`, cookie de sesión, 
 
 ```
 pnpm install
-pnpm dev             # http://localhost:3001
+pnpm dev             # http://localhost:3005
 pnpm build
 pnpm lint
 pnpm typecheck

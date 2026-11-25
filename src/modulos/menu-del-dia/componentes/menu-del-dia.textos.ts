@@ -1,7 +1,10 @@
 export const textosMenuDelDia = {
   titulo: "Menú del día",
   descripcion:
-    "Elige qué platos del catálogo se ofrecen hoy en la app. Agrega platos a cada sección, mira su detalle con el ojo y usa el interruptor para activarlos o desactivarlos si se acabaron.",
+    "Elige qué platos del catálogo se ofrecen hoy en la app. Agrega platos a cada sección, mira su detalle con el ojo y usa el interruptor para activarlos o desactivarlos si se acabaron. Con «Agregar categoría» sumas una sección nueva, por ejemplo Desayunos; con el lápiz y la papelera de cada sección la editas o eliminas.",
+  agregarCategoria: "Agregar categoría",
+  editarCategoria: (seccion: string) => `Editar la categoría ${seccion}`,
+  eliminarCategoria: (seccion: string) => `Eliminar la categoría ${seccion}`,
   cargando: "Cargando el menú del día",
   errorCarga: {
     titulo: "No pudimos cargar el menú del día",
@@ -12,7 +15,7 @@ export const textosMenuDelDia = {
   agregarA: (seccion: string) => `Agregar un plato a ${seccion}`,
   verDetalle: (plato: string) => `Ver el detalle de ${plato}`,
   quitar: (plato: string) => `Quitar ${plato} del menú`,
-  meta: (kcal: number, precio: string) => `${kcal} kcal · ${precio}`,
+  meta: (cantidad: number, unidad: string, precio: string) => `${cantidad} ${unidad} · ${precio}`,
   agotado: "Agotado",
   activos: (activos: number, total: number) => `${activos} de ${total} activos`,
   agregarVentana: {

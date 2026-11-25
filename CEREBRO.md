@@ -26,7 +26,7 @@
 
 ```
 Cliente paga en la app (Yape / Plin / transferencia + captura)        estado = recibido · pago = por_confirmar
-   └─▶ Pago por confirmar ── Administrador revisa monto y nº de operación
+   └─▶ Pago por confirmar ── Administrador revisa monto y captura
           ├─▶ Pago rechazado (se avisa; el cliente reenvía la captura → vuelve a por confirmar)
           └─▶ Por preparar (pago = confirmado) ── Cocina: Empezar ──▶ en_cocina ── Marcar listo ──▶ Listo (+ etiqueta del táper)
                      recojo: estado = listo_para_recoger · delivery: sigue en_cocina con listoEnCocinaEn
@@ -124,7 +124,7 @@ ambrosia-admin/
 │  │  └─ (admin)/                                 # SPEC 05 · <RequiereSesion> + <EstructuraAdmin>
 │  │     ├─ dashboard/            pedidos/  pedidos/[id]/  pagos/  menu-del-dia/  platos/
 │  │     ├─ clientes/  clientes/[id]/  suscripciones/  usuarios/  configuracion/
-│  │     ├─ cocina/  produccion/  asignar-entregas/  mis-entregas/
+│  │     ├─ cocina/  produccion/  asignar-entregas/  pedidos-asignados/  mis-entregas/  mi-perfil/
 │  ├─ modulos/
 │  │  ├─ autenticacion/   # ingreso correo+contraseña, sesión, bloqueo por intentos, guardas por rol
 │  │  ├─ navegacion/      # solo componentes/: menú lateral, barra superior, menú desplegable por rol
@@ -132,14 +132,16 @@ ambrosia-admin/
 │  │  ├─ pedidos/         # lista con filtros, detalle, cambio de estado
 │  │  ├─ pagos/           # pagos por confirmar y confirmados
 │  │  ├─ menu-del-dia/    # secciones del menú y activación de platos
-│  │  ├─ platos/          # catálogo, componentes nutricionales, intercambios
+│  │  ├─ platos/          # catálogo por 100 g/ml, macros y kcal, categorías de plato
 │  │  ├─ clientes/        # lista y ficha del cliente
 │  │  ├─ suscripciones/   # pantalla bloqueada
 │  │  ├─ usuarios/        # usuarios del equipo y su rol
 │  │  ├─ configuracion/   # horario, entrega inmediata, franjas, zonas, recojo, métodos de pago
 │  │  ├─ cocina/          # Kanban / tabla y etiqueta del táper
 │  │  ├─ produccion/      # porciones y gramos del día
-│  │  └─ entregas/        # asignar entregas (admin) y mis entregas (repartidor)
+│  │  ├─ entregas/        # asignar entregas (admin) y mis entregas (repartidor)
+│  │  ├─ seguimiento-entregas/ # pedidos asignados del día por repartidor (admin, SPEC 22)
+│  │  └─ mi-perfil/       # datos propios y cambio de contraseña (SPEC 21)
 │  ├─ api/                # contrato con el backend (SPEC 03)
 │  ├─ mock-server/        # backend simulado (SPEC 03); seed.ts ya existe
 │  ├─ shared/             # copiado del frontend: componentes, hooks, utils, config, infraestructura, providers, textos, tests
@@ -152,22 +154,23 @@ Reglas: no se crean carpetas vacías "por si acaso"; `navegacion/` y `suscripcio
 
 ### Dependencias permitidas entre módulos (siempre por barril)
 
-| Módulo          | Depende de      | Para qué                                          |
-| --------------- | --------------- | ------------------------------------------------- |
-| `autenticacion` | —               |                                                   |
-| `navegacion`    | `autenticacion` | usuario, rol, cierre de sesión, secciones por rol |
-| `platos`        | —               |                                                   |
-| `menu-del-dia`  | `platos`        | agregar platos del catálogo y ver su detalle      |
-| `configuracion` | —               |                                                   |
-| `clientes`      | —               | lee su propio recurso                             |
-| `pedidos`       | —               | lee su propio recurso                             |
-| `pagos`         | —               | confirma o rechaza; invalida `["pedidos"]`        |
-| `cocina`        | —               | lee pedidos pagados; invalida `["pedidos"]`       |
-| `produccion`    | —               | lee su propio resumen                             |
-| `entregas`      | —               | asigna y entrega; invalida `["pedidos"]`          |
-| `dashboard`     | —               | lee su propio resumen                             |
-| `usuarios`      | `autenticacion` | usuario en sesión (no desactivarse a sí mismo)    |
-| `suscripciones` | —               |                                                   |
+| Módulo                 | Depende de      | Para qué                                          |
+| ---------------------- | --------------- | ------------------------------------------------- |
+| `autenticacion`        | —               |                                                   |
+| `navegacion`           | `autenticacion` | usuario, rol, cierre de sesión, secciones por rol |
+| `platos`               | —               |                                                   |
+| `menu-del-dia`         | `platos`        | agregar platos del catálogo y ver su detalle      |
+| `configuracion`        | —               |                                                   |
+| `clientes`             | —               | lee su propio recurso                             |
+| `pedidos`              | —               | lee su propio recurso                             |
+| `pagos`                | —               | confirma o rechaza; invalida `["pedidos"]`        |
+| `cocina`               | —               | lee pedidos pagados; invalida `["pedidos"]`       |
+| `produccion`           | —               | lee su propio resumen                             |
+| `entregas`             | —               | asigna y entrega; invalida `["pedidos"]`          |
+| `seguimiento-entregas` | —               | lee asignados; clave `["pedidos","asignados",…]`  |
+| `dashboard`            | —               | lee su propio resumen                             |
+| `usuarios`             | `autenticacion` | usuario en sesión (no desactivarse a sí mismo)    |
+| `suscripciones`        | —               |                                                   |
 
 Las insignias del menú (pagos por confirmar, por preparar, listos) vienen de `GET /admin/contadores`. `navegacion` no depende de `dashboard`: recibe los contadores por una ranura (prop) que llena `src/app/(admin)/layout.tsx` con el hook del barril de `dashboard` (SPEC 16). Hasta entonces la ranura queda en `null`.
 
@@ -190,13 +193,15 @@ Idénticas al proyecto base:
 
 ## 5 · Roles y permisos
 
-| Rol             | Pantalla inicial | Ve en el menú                                                                                                                                                                                                                 |
-| --------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `administrador` | `/dashboard`     | Dashboard · Pedidos (+ detalle) · Pagos por confirmar · Menú del día · Platos y calorías · Clientes (+ ficha) · Suscripciones (bloqueada) · Cocina · Asignar entregas · Producción del día · Usuarios y roles · Configuración |
-| `cocinero`      | `/cocina`        | Cocina (Kanban / tabla + etiqueta) · Producción del día                                                                                                                                                                       |
-| `repartidor`    | `/mis-entregas`  | Mis entregas                                                                                                                                                                                                                  |
+| Rol             | Pantalla inicial | Ve en el menú                                                                                                                                                                                                                                     |
+| --------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `administrador` | `/dashboard`     | Dashboard · Pedidos (+ detalle) · Pagos por confirmar · Menú del día · Platos y calorías · Clientes (+ ficha) · Suscripciones (bloqueada) · Cocina · Producción del día · Asignar entregas · Pedidos asignados · Usuarios y roles · Configuración |
+| `cocinero`      | `/cocina`        | Cocina (Kanban / tabla + etiqueta) · Producción del día                                                                                                                                                                                           |
+| `repartidor`    | `/mis-entregas`  | Mis entregas                                                                                                                                                                                                                                      |
 
 - Una sola tabla `PERMISOS_POR_ROL` (dominio de `autenticacion`) alimenta el menú, la guarda `RequiereRol` y el texto del rol en el menú.
+- Menú en acordeón (SPEC 22): Dashboard suelto arriba; grupos **Pedidos** (Pedidos, Pagos por confirmar) · **Cocina** (Cocina, Producción del día) · **Entregas** (Asignar entregas, Pedidos asignados, Mis entregas) · **Catálogo** (Menú del día, Platos y calorías) · **Clientes** (Clientes, Suscripciones) · **Administración** (Usuarios y roles, Configuración); Cerrar sesión suelto al final. Solo un grupo abierto; empieza abierto el de la ruta; un grupo cerrado suma las insignias de sus secciones; cada rol ve solo los grupos con secciones visibles.
+- `/mi-perfil` (SPEC 21) es de los tres roles y no es una sección del menú: se abre desde el menú de usuario (avatar + nombre + rol), junto con Cerrar sesión. El rol `administrador` se muestra como "Administrador".
 - `RequiereRol`: si el rol no tiene la ruta, redirige a su pantalla inicial (sin mostrar la pantalla prohibida).
 - El servidor mock responde **403 `SIN_PERMISO`** si el rol no puede usar el endpoint. El backend real hace lo mismo (la guarda del frontend es UX).
 
@@ -234,7 +239,7 @@ Convenciones de dominio: IDs `string`; **dinero en céntimos** (`formatearPrecio
 - La contraseña de demostración (`12345`) vive solo en la semilla del mock. **Nunca** se guarda en `localStorage`, store ni caché; el formulario la limpia tras enviar.
 - Sin cierre por inactividad (decisión del dueño); la sesión del mock dura 12 h (la SPEC 04 lo fija).
 - **Nunca confiar en `localStorage`**: todo lo persistido se valida con Zod al leer.
-- **Validar todo con Zod**: formularios, respuestas, parámetros de ruta (`/pedidos/[id]`, `/clientes/[id]`), filtros de búsqueda (`?estado=`).
+- **Validar todo con Zod**: formularios, respuestas, parámetros de ruta (`/clientes/[id]`), filtros de búsqueda (`?estado=`).
 - **Sin `dangerouslySetInnerHTML`**. Notas y comentarios de clientes se muestran como texto.
 - **Capturas de pago**: se muestran como imagen (`<img>` con `blob:`/`data:` en mock; URL firmada del backend después). Nunca se interpretan como HTML.
 - **Impresión de etiqueta**: `window.print()` con hoja `@page 80mm 100mm`; sin librerías ni acceso directo a impresoras.
@@ -260,11 +265,11 @@ Iguales al proyecto base: dominio y aplicación ≥ 90 % de cobertura; adaptador
 
 ## 10 · Responsive (cuatro tamaños)
 
-|            | Escritorio amplio ≥ 1536 (2xl)                | Escritorio 1200–1535              | Tablet 768–1199                                            | Celular < 768                                                                           |
-| ---------- | --------------------------------------------- | --------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Navegación | Menú lateral fijo                             | Menú lateral fijo                 | Barra superior con secciones en fila desplazable           | Barra superior 56 px con botón ☰ que despliega el menú                                 |
-| Contenido  | Ancho máximo amplio, grillas con más columnas | Grillas del diseño (4/6 columnas) | Grillas a 2/3 columnas; filtros en chips → `select` ≤ 1120 | 1 columna (indicadores 2); tablas muestran columnas clave; ventanas a pantalla completa |
-| Tablas     | Todas las columnas                            | Todas las columnas                | Desplazamiento horizontal dentro de la tarjeta             | Filas compactas con las columnas esenciales                                             |
+|            | Escritorio amplio ≥ 1536 (2xl)                             | Escritorio 1200–1535                                                                                                   | Tablet 768–1199                                            | Celular < 768                                                                           |
+| ---------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Navegación | Menú lateral fijo (272 px); el pie abre el menú de usuario | Menú lateral fijo desde 1350 px (`anchoMenuLateralFijo`); por debajo, barra superior 64 px: menú de usuario + botón ☰ | Barra superior 64 px: menú de usuario + botón ☰           | Barra superior 56 px: avatar (menú de usuario) + botón ☰ que despliega el menú         |
+| Contenido  | Ancho máximo amplio, grillas con más columnas              | Grillas del diseño (4/6 columnas)                                                                                      | Grillas a 2/3 columnas; filtros en chips → `select` ≤ 1120 | 1 columna (indicadores 2); tablas muestran columnas clave; ventanas a pantalla completa |
+| Tablas     | Todas las columnas                                         | Todas las columnas                                                                                                     | Desplazamiento horizontal dentro de la tarjeta             | Filas compactas con las columnas esenciales                                             |
 
 Los cortes del diseño (1120, 960, 860 px de contenedor) se traducen a los puntos de quiebre del tema en la SPEC 02. Accesibilidad: áreas táctiles ≥ 44 px, foco visible, `aria-live` en avisos y contadores, botones reales, `aria-current="page"` en el menú.
 
@@ -274,28 +279,32 @@ Los cortes del diseño (1120, 960, 860 px de contenedor) se traducen a los punto
 
 Reglas comunes: `specs/00-guia-specs.md`. Al cerrar cada spec se actualiza `BACKEND.md`.
 
-| Spec                                    | Entrega                                                                                                              | Depende de   |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------ |
-| 01 · Base ✅                            | copia adaptada del frontend: stack, tema, shared, ESLint, Vitest, cabeceras, 2xl, puerto 3001                        | —            |
-| 02 · Sistema de diseño del admin ✅     | tabla paginada, KPI, pastilla de estado, insignia, filtros, buscador, interruptor, tipografía 2xl                    | 01           |
-| 03 · Contrato de API y servidor mock ✅ | `src/api/` base, `src/mock-server/` (db, seed, escenario `demo`, permisos por rol)                                   | 01           |
-| 04 · Autenticación e ingreso ✅         | `/ingresar` correo + contraseña, bloqueo por intentos, sesión, `RequiereSesion` / `RequiereInvitado` / `RequiereRol` | 02, 03       |
-| 05 · Navegación y estructura ✅         | `EstructuraAdmin` en 4 tamaños, menú por rol, rutas provisionales                                                    | 04           |
-| 06 · Configuración ✅                      | horario de pedidos, entrega inmediata, franjas, zonas, puntos de recojo, métodos de pago                             | 05           |
-| 07 · Platos y calorías ✅                  | catálogo paginado, crear/editar plato con componentes, alérgenos e intercambios, vista previa                        | 05           |
-| 08 · Menú del día ✅                       | secciones, agregar del catálogo, activar/desactivar, quitar                                                          | 07           |
-| 09 · Clientes ✅                           | lista paginada y ficha (datos, alergias, no le gusta, control de hoy, comentarios, historial)                        | 05           |
-| 10 · Pedidos y detalle ✅                  | lista con filtros por estado y búsqueda, detalle con cambio de estado                                                | 06, 07, 09   |
-| 11 · Pagos por confirmar ✅                | tarjetas con captura, confirmar / rechazar, pagos confirmados por día                                                | 10           |
-| 12 · Cocina y etiqueta del táper ✅        | Kanban y tabla por franja, Empezar / Marcar listo, etiqueta 80 × 100 mm imprimible                                   | 10           |
-| 13 · Producción del día ✅                 | porciones a preparar y preparadas, gramos por componente, filtro por plato                                           | 12           |
-| 14 · Asignar entregas ✅                   | listos para entregar, entrega directa o delivery con repartidor                                                      | 12           |
-| 15 · Mis entregas ✅                       | entregas del repartidor, llamar, marcar entregado                                                                    | 14           |
-| 16 · Dashboard ✅                          | indicadores del día, pedidos por estado y por franja, platos más pedidos, insignias del menú                         | 10, 11       |
-| 17 · Usuarios y roles ✅                   | lista paginada, agregar / editar usuario con un rol, activar / desactivar                                            | 04           |
-| 18 · Suscripciones (bloqueada) ✅          | pantalla bloqueada del diseño y aviso en el menú                                                                     | 05           |
-| 19 · Cierre de calidad ✅                  | recorridos por rol, accesibilidad, 4 tamaños, rendimiento, auditoría de seguridad, README                            | 06–18        |
-| 20 · Backend real                       | adaptadores `http/`, sesión con cookie, CSRF, `proxy.ts`, CSP con nonce, quitar mocks                                | 19 + backend |
+| Spec                                      | Entrega                                                                                                               | Depende de   |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 01 · Base ✅                              | copia adaptada del frontend: stack, tema, shared, ESLint, Vitest, cabeceras, 2xl, puerto 3001                         | —            |
+| 02 · Sistema de diseño del admin ✅       | tabla paginada, KPI, pastilla de estado, insignia, filtros, buscador, interruptor, tipografía 2xl                     | 01           |
+| 03 · Contrato de API y servidor mock ✅   | `src/api/` base, `src/mock-server/` (db, seed, escenario `demo`, permisos por rol)                                    | 01           |
+| 04 · Autenticación e ingreso ✅           | `/ingresar` correo + contraseña, bloqueo por intentos, sesión, `RequiereSesion` / `RequiereInvitado` / `RequiereRol`  | 02, 03       |
+| 05 · Navegación y estructura ✅           | `EstructuraAdmin` en 4 tamaños, menú por rol, rutas provisionales                                                     | 04           |
+| 06 · Configuración ✅                     | horario de pedidos, entrega inmediata, franjas, zonas, puntos de recojo, métodos de pago                              | 05           |
+| 07 · Platos y calorías ✅                 | catálogo paginado, crear/editar plato con componentes, alérgenos e intercambios, vista previa                         | 05           |
+| 08 · Menú del día ✅                      | secciones, agregar del catálogo, activar/desactivar, quitar                                                           | 07           |
+| 09 · Clientes ✅                          | lista paginada y ficha (datos, alergias, no le gusta, control de hoy, comentarios, historial)                         | 05           |
+| 10 · Pedidos y detalle ✅                 | lista con filtros por estado y búsqueda, detalle con cambio de estado                                                 | 06, 07, 09   |
+| 11 · Pagos por confirmar ✅               | tarjetas con captura, confirmar / rechazar, pagos confirmados por día                                                 | 10           |
+| 12 · Cocina y etiqueta del táper ✅       | Kanban y tabla por franja, Empezar / Marcar listo, etiqueta 80 × 100 mm imprimible                                    | 10           |
+| 13 · Producción del día ✅                | porciones a preparar y preparadas, gramos por componente, filtro por plato                                            | 12           |
+| 14 · Asignar entregas ✅                  | listos para entregar, entrega directa o delivery con repartidor                                                       | 12           |
+| 15 · Mis entregas ✅                      | entregas del repartidor, llamar, marcar entregado                                                                     | 14           |
+| 16 · Dashboard ✅                         | indicadores del día, pedidos por estado y por franja, platos más pedidos, insignias del menú                          | 10, 11       |
+| 17 · Usuarios y roles ✅                  | lista paginada, agregar / editar usuario con un rol, activar / desactivar                                             | 04           |
+| 18 · Suscripciones (bloqueada) ✅         | pantalla bloqueada del diseño y aviso en el menú                                                                      | 05           |
+| 19 · Cierre de calidad ✅                 | recorridos por rol, accesibilidad, 4 tamaños, rendimiento, auditoría de seguridad, README                             | 06–18        |
+| 21 · Mi perfil y menú de usuario ✅       | menú de usuario (Mi perfil / Cerrar sesión), `/mi-perfil` con cambio de contraseña, Cerrar sesión bajo Configuración  | 05, 17       |
+| 22 · Menú agrupado y pedidos asignados ✅ | menú en acordeón por grupos, usuario arriba a la derecha desde 1350 px, `/pedidos-asignados` filtrable por repartidor | 05, 14, 21   |
+| 23 · Configuración editable ✅            | agregar / quitar franjas, zonas, puntos de recojo y métodos de pago; sin «Datos de demostración»                      | 06, 19       |
+| 24 · Platos por 100 g y categorías ✅     | platos por 100 g / 100 ml (macros → kcal), formulario del diseño, sin postres, «Agregar categoría» en el menú del día | 07, 08       |
+| 20 · Backend real                         | adaptadores `http/`, sesión con cookie, CSRF, `proxy.ts`, CSP con nonce, quitar mocks                                 | 19 + backend |
 
 ---
 
@@ -350,23 +359,28 @@ El admin no inventa estados: muestra una **etapa** calculada en el dominio (`cal
 
 ### 12.3 · Decisiones técnicas de implementación (SPEC 06–19)
 
-| Tema | Decisión |
-| ---- | -------- |
-| Pedidos | `db.pedidos` es el núcleo: pagos, cocina, producción, entregas, dashboard y contadores lo leen y cambian. Cada módulo tiene su propio DTO (cocina sin datos de pago). Todo lo que cambia un pedido invalida `["pedidos"]`; por eso las claves de otros módulos empiezan con `"pedidos"`. |
-| Etapa | `?estado=` de `/pedidos` y de los enlaces del dashboard es una **etapa** (§12.1), no un estado de la web del cliente. `en_cocina → en_camino` del delivery solo ocurre al asignar repartidor. |
-| Platos | Se agregó `POST /admin/platos/previa` (vista previa de un plato sin guardar). El cliente de referencia se elige en la ventana (600 kcal por defecto). Alérgenos de lista cerrada en pantalla. |
-| Menú del día | Cada cambio es inmediato (sin Publicar) y solo se edita hoy. |
-| Contadores | Clave `listos` (la de la navegación) en lugar de `listosParaEntregar`. El repartidor recibe `{}`. |
-| Usuarios | Contraseña nueva ≥ 12 caracteres; en el mock solo vive en memoria. |
-| Mock | `Reiniciar datos` en Configuración restaura la semilla conservando la sesión. |
+| Tema                    | Decisión                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pedidos                 | `db.pedidos` es el núcleo: pagos, cocina, producción, entregas, dashboard y contadores lo leen y cambian. Cada módulo tiene su propio DTO (cocina sin datos de pago). Todo lo que cambia un pedido invalida `["pedidos"]`; por eso las claves de otros módulos empiezan con `"pedidos"`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Etapa                   | `?estado=` de `/pedidos` y de los enlaces del dashboard es una **etapa** (§12.1), no un estado de la web del cliente. `en_cocina → en_camino` del delivery solo ocurre al asignar repartidor.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Platos                  | Se agregó `POST /admin/platos/previa` (vista previa de un plato sin guardar). El cliente de referencia se elige en la ventana (600 kcal por defecto). Alérgenos de lista cerrada en pantalla.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Menú del día            | Cada cambio es inmediato (sin Publicar) y solo se edita hoy.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Contadores              | Clave `listos` (la de la navegación) en lugar de `listosParaEntregar`. El repartidor recibe `{}`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Usuarios                | Contraseña nueva ≥ 12 caracteres; en el mock solo vive en memoria.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Menú (SPEC 22)          | Desde 1350 px el botón de usuario va en el encabezado de la pantalla, a la derecha de la fecha, por una ranura de `shared` (`ProveedorRanuraEncabezado`) que llena `EstructuraAdmin`; si la pantalla no tiene encabezado (detalle de pedido, ficha de cliente), la estructura lo pinta arriba a la derecha.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Pedidos asignados       | `GET /admin/entregas/asignados`: pedidos del día con repartidor (en camino o entregados), resumen por repartidor activo o con pedidos, filtro `repartidorId`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Configuración (SPEC 23) | Cada lista (franjas, zonas, puntos de recojo, métodos de pago) se reemplaza completa al guardar: sin `id` se crea, ausente se borra. Métodos de pago libres. Nuevo `PUT /admin/configuracion/puntos-recojo`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Platos (SPEC 24)        | Plato y precio por 100 g (100 ml si la categoría usa ml). Solo se escriben gramos de proteína, carbohidratos y grasa; kcal = 4/4/9 por gramo. Sin componentes, intercambios, ingredientes, alérgenos ni vista previa. Sin postres. «Plato» se muestra como «Menú».                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Categorías (SPEC 24)    | Las categorías de plato son datos (`GET/POST /admin/categorias-plato`): 4 base fijas y las que cree el administrador desde el Menú del día (nombre + unidad). Cada categoría es una sección del menú. Desde el 25-nov-2026 se editan y eliminan (ver «Ajustes»). Aún no llegan a pedidos, cocina ni producción.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Ajustes (25-nov-2026)   | Ensaladas con porción fija (`porcionFija`): mediana 150 g S/ 3 y grande 300 g S/ 5, precio por porción. Bebida por defecto 250 ml; sin bebida/ensalada se muestra 0 ml / 0 g. Sin número de operación en pedidos ni pagos. Categorías: las base solo se renombran; las nuevas se editan y se eliminan si no tienen platos (sección = nombre de la categoría). Platos: «Eliminar» con confirmación, 409 si están en el menú de hoy o futuro. Producción filtra por tipo (Menú, Carbohidratos, Bebidas, Ensaladas). Pedidos asignados abre el detalle en una ventana; se quitó la pantalla `/pedidos/[id]` (y con ella «Cambiar estado» e historial del pedido). Acciones de cocina con color por estado: Empezar naranja, Marcar listo verde hoja, Etiqueta verde bosque. |
+| Mock                    | Se quitó «Reiniciar datos» (SPEC 23). Para volver a la semilla se borra `ambrosia-admin:servidor-mock:v1` del navegador.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ### Pendientes de decisión (no se implementan hasta que el dueño responda)
 
-| #   | Tema                             | Qué hay que decidir                                                                                                                                                                                                                 | Spec |
-| --- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| P3  | **Horario y entrega inmediata**  | El cliente cierra pedidos a las 11:00 con franjas de 30 min de 12:00 a 2:00; el admin configura hora de inicio/fin, "entrega inmediata" (25–35 / 35–45 / 45–60 min) y una franja 2:00–2:30. ¿La app del cliente ofrece "Inmediata"? | 06   |
-| P4  | **Zonas de delivery**            | El diseño trae Chiclayo (cercado) S/ 5, José Leonardo Ortiz S/ 6 y La Victoria S/ 6 marcados como "montos de ejemplo"; el cliente hoy solo tiene Chiclayo S/ 5.                                                                     | 06   |
-| P5  | **Número de operación del pago** | Pagos por confirmar compara "monto y número de operación", pero la app del cliente no pide ese número.                                                                                                                              | 11   |
-| P6  | **Tercer repartidor**            | El diseño solo nombra a Pedro Silva y Jorge Ruiz; "Hugo Vega" (`repartidor3@`) es un nombre ficticio provisional.                                                                                                                   | 03   |
-| P7  | **Comentarios del cliente**      | La ficha muestra "comentarios" con fecha: ¿de dónde salen (notas de pedidos, comentarios de la nutricionista, otra fuente)? ¿El administrador puede escribirlos?                                                                    | 09   |
-| P8  | **Publicar el menú**             | El diseño guarda un estado "publicado" del menú del día: ¿hay botón Publicar o cada cambio es inmediato?                                                                                                                            | 08   |
+| #   | Tema                            | Qué hay que decidir                                                                                                                                                                                                                 | Spec |
+| --- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| P3  | **Horario y entrega inmediata** | El cliente cierra pedidos a las 11:00 con franjas de 30 min de 12:00 a 2:00; el admin configura hora de inicio/fin, "entrega inmediata" (25–35 / 35–45 / 45–60 min) y una franja 2:00–2:30. ¿La app del cliente ofrece "Inmediata"? | 06   |
+| P4  | **Zonas de delivery**           | El diseño trae Chiclayo (cercado) S/ 5, José Leonardo Ortiz S/ 6 y La Victoria S/ 6 marcados como "montos de ejemplo"; el cliente hoy solo tiene Chiclayo S/ 5.                                                                     | 06   |
+| P6  | **Tercer repartidor**           | El diseño solo nombra a Pedro Silva y Jorge Ruiz; "Hugo Vega" (`repartidor3@`) es un nombre ficticio provisional.                                                                                                                   | 03   |
+| P7  | **Comentarios del cliente**     | La ficha muestra "comentarios" con fecha: ¿de dónde salen (notas de pedidos, comentarios de la nutricionista, otra fuente)? ¿El administrador puede escribirlos?                                                                    | 09   |
+| P8  | **Publicar el menú**            | El diseño guarda un estado "publicado" del menú del día: ¿hay botón Publicar o cada cambio es inmediato?                                                                                                                            | 08   |

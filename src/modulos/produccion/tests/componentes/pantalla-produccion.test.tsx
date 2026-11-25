@@ -38,20 +38,24 @@ describe("PantallaProduccion", () => {
     }
     expect(within(tabla).getByText("Seco de pollo")).toBeInTheDocument();
     expect(within(tabla).getByText("740 g")).toBeInTheDocument();
-    expect(within(tabla).getAllByText("240 g por preparar").length).toBeGreaterThan(0);
+    expect(within(tabla).queryByText(/por preparar/)).not.toBeInTheDocument();
   });
 
-  it("filtra por plato de comida", async () => {
+  it("filtra por tipo de comida y muestra las bebidas en ml", async () => {
     const { usuario } = renderizarConProveedores(<PantallaProduccion />);
     await screen.findByRole("region", { name: textos.indicadores.aPreparar });
-    await usuario.click(screen.getByRole("combobox", { name: textos.filtro.etiqueta }));
-    await usuario.click(await screen.findByRole("option", { name: "Seco de pollo" }));
-    await waitFor(() =>
-      expect(
-        within(screen.getByRole("region", { name: textos.indicadores.aPreparar })).getByText("3"),
-      ).toBeInTheDocument(),
-    );
-    expect(screen.queryByText("Lomo saltado")).not.toBeInTheDocument();
+    const filtro = screen.getByRole("group", { name: textos.filtro.etiqueta });
+    for (const etiqueta of [textos.filtro.todos, ...Object.values(textos.filtro.tipos)]) {
+      expect(within(filtro).getByRole("button", { name: etiqueta })).toBeInTheDocument();
+    }
+    await usuario.click(within(filtro).getByRole("button", { name: textos.filtro.tipos.bebida }));
+    await waitFor(() => expect(screen.queryByText("Seco de pollo")).not.toBeInTheDocument());
+    const tabla = screen.getByRole("table", { name: textos.tabla.titulo });
+    expect(within(tabla).getAllByText(/ ml$/).length).toBeGreaterThan(0);
+    expect(within(tabla).queryByText(/ g$/)).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: textos.indicadores.aPreparar })).getByText("10"),
+    ).toBeInTheDocument();
   });
 
   it("al marcar un pedido como listo suben las porciones preparadas", async () => {

@@ -30,6 +30,7 @@ describe("handlerConfiguracion", () => {
       () => configuracion.guardarPedidos({}),
       () => configuracion.guardarFranjas({}),
       () => configuracion.guardarZonas({}),
+      () => configuracion.guardarPuntosRecojo({}),
       () => configuracion.guardarMetodosPago({}),
     ]) {
       expect(error(llamada)).toMatchObject({ estado: 401, codigo: "NO_AUTENTICADO" });
@@ -43,6 +44,9 @@ describe("handlerConfiguracion", () => {
       codigo: "SIN_PERMISO",
     });
     expect(error(() => configuracion.guardarZonas({ zonas: [] }))).toMatchObject({ estado: 403 });
+    expect(error(() => configuracion.guardarPuntosRecojo({ puntosRecojo: [] }))).toMatchObject({
+      estado: 403,
+    });
   });
 
   describe("como administrador", () => {
@@ -98,6 +102,86 @@ describe("handlerConfiguracion", () => {
       expect(error(() => configuracion.guardarZonas({ zonas: [zona, zona] }))).toMatchObject({
         estado: 422,
       });
+    });
+
+    it("asigna id a las franjas nuevas y las ordena por hora de inicio", () => {
+      const franjas = configuracion.obtener().franjas;
+      const respuesta = configuracion.guardarFranjas({
+        franjas: [...franjas, { inicio: "11:30", fin: "12:00", activa: true }],
+      });
+      expect(respuesta.franjas.map(({ inicio }) => inicio)).toEqual([
+        "11:30",
+        "12:00",
+        "12:30",
+        "13:00",
+        "13:30",
+        "14:00",
+      ]);
+      expect(respuesta.franjas[0]?.id).toMatch(/^franja-/);
+      expect(esquemaConfiguracionDto.safeParse(respuesta).success).toBe(true);
+    });
+
+    it("rechaza dos franjas con el mismo horario", () => {
+      const franjas = configuracion.obtener().franjas;
+      expect(
+        error(() =>
+          configuracion.guardarFranjas({
+            franjas: [...franjas, { inicio: "12:00", fin: "12:30", activa: true }],
+          }),
+        ),
+      ).toMatchObject({ estado: 422, campos: { franjas: "Hay franjas repetidas." } });
+    });
+
+    it("quita y agrega zonas y rechaza nombres repetidos", () => {
+      const [primera] = configuracion.obtener().zonas;
+      const respuesta = configuracion.guardarZonas({
+        zonas: [primera!, { nombre: "Lambayeque", costoCentimos: 900, activa: true }],
+      });
+      expect(respuesta.zonas.map(({ nombre }) => nombre)).toEqual([
+        "Chiclayo (cercado)",
+        "Lambayeque",
+      ]);
+      expect(
+        error(() =>
+          configuracion.guardarZonas({
+            zonas: [primera!, { nombre: "chiclayo (cercado)", costoCentimos: 0, activa: true }],
+          }),
+        ),
+      ).toMatchObject({ estado: 422 });
+    });
+
+    it("guarda los puntos de recojo con nombre, dirección y estado", () => {
+      const respuesta = configuracion.guardarPuntosRecojo({
+        puntosRecojo: [
+          {
+            id: "recojo-local-centro",
+            nombre: "Local Centro",
+            direccion: "Av. Balta 123",
+            estado: "activo",
+          },
+          { nombre: "Mercado Modelo", direccion: "Calle Arica 200", estado: "proximamente" },
+        ],
+      });
+      expect(respuesta.puntosRecojo).toHaveLength(2);
+      expect(respuesta.puntosRecojo[1]?.id).toMatch(/^recojo-/);
+      expect(configuracion.obtener().puntosRecojo[0]?.direccion).toBe("Av. Balta 123");
+      expect(error(() => configuracion.guardarPuntosRecojo({ puntosRecojo: [] }))).toMatchObject({
+        estado: 422,
+      });
+    });
+
+    it("acepta métodos de pago nuevos y permite quitar los existentes", () => {
+      const respuesta = configuracion.guardarMetodosPago({
+        metodosPago: [{ nombre: "Tunki", nota: "Con captura.", activo: true }],
+      });
+      expect(respuesta.metodosPago).toEqual([
+        {
+          id: expect.stringMatching(/^metodo-/),
+          nombre: "Tunki",
+          nota: "Con captura.",
+          activo: true,
+        },
+      ]);
     });
   });
 });

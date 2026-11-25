@@ -6,24 +6,47 @@ export function crearMenuDePrueba(): MenuDelDia {
     dia: "2026-11-21",
     secciones: [
       {
-        id: "almuerzos",
+        id: "plato",
         nombre: "Menús - Almuerzos",
         nota: "Nota",
         categoria: "plato",
+        unidad: "g",
         platos: [
-          { platoId: "plato-1", nombre: "Seco", kcal: 360, precioCentimos: 1790, activo: true },
-          { platoId: "plato-2", nombre: "Lomo", kcal: 300, precioCentimos: 2090, activo: false },
+          {
+            platoId: "plato-1",
+            nombre: "Seco",
+            kcal: 360,
+            precioCentimos: 1790,
+            porcionFija: null,
+            activo: true,
+          },
+          {
+            platoId: "plato-2",
+            nombre: "Lomo",
+            kcal: 300,
+            precioCentimos: 2090,
+            porcionFija: null,
+            activo: false,
+          },
         ],
       },
       {
-        id: "carbohidratos",
+        id: "carbohidrato",
         nombre: "Carbohidratos",
         nota: "",
         categoria: "carbohidrato",
+        unidad: "g",
         platos: [],
       },
-      { id: "ensaladas", nombre: "Ensaladas", nota: "", categoria: "ensalada", platos: [] },
-      { id: "bebidas", nombre: "Bebidas", nota: "", categoria: "bebida", platos: [] },
+      {
+        id: "ensalada",
+        nombre: "Ensaladas",
+        nota: "",
+        categoria: "ensalada",
+        unidad: "g",
+        platos: [],
+      },
+      { id: "bebida", nombre: "Bebidas", nota: "", categoria: "bebida", unidad: "ml", platos: [] },
     ],
   };
 }

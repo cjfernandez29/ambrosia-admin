@@ -12,32 +12,34 @@ import {
   BotonSecundario,
   CampoTexto,
   Confirmacion,
-  GrupoChips,
   Ventana,
 } from "@/shared/componentes";
 import { camposDeError, mensajeDeError } from "@/shared/infraestructura/mensaje-de-error";
+import { colores, radios } from "@/styles";
 import {
-  ALERGENOS_COMUNES,
-  CATEGORIAS_PLATO,
-  KCAL_CLIENTE_REFERENCIA,
+  SERVICIOS_PLATO,
+  calcularKcalMacros,
+  unidadDeCategoria,
   type PlatoCatalogo,
 } from "../dominio/plato";
-import { ComponentesPlatoEditables } from "./componentes-plato-editables";
 import {
   aDatosPlato,
+  aMacros,
+  aPorcionFija,
   aValoresFormulario,
   esquemaFormularioPlato,
   VALORES_PLATO_NUEVO,
   type ValoresFormularioPlato,
 } from "./esquema-formulario-plato";
+import { useCategoriasPlato } from "./hooks/use-categorias-plato";
 import { useGuardarPlato } from "./hooks/use-guardar-plato";
-import { usePreviaPlato } from "./hooks/use-previa-plato";
-import { IntercambiosPlatoEditables } from "./intercambios-plato-editables";
-import { PreviaPorcion } from "./previa-porcion";
+import { useSiguienteCodigo } from "./hooks/use-siguiente-codigo";
+import { TablaMacrosPlato } from "./tabla-macros-plato";
 import { textosPlatos } from "./platos.textos";
 
 const textos = textosPlatos.formulario;
 const ID_FORMULARIO = "formulario-plato";
+const DOS_COLUMNAS = { movil: "1fr", tablet: "1fr 1fr" };
 
 export interface PropsFormularioPlato {
   plato: PlatoCatalogo | null;
@@ -46,9 +48,9 @@ export interface PropsFormularioPlato {
 
 export function FormularioPlato({ plato, alCerrar }: PropsFormularioPlato) {
   const guardar = useGuardarPlato(plato?.id ?? null);
+  const categorias = useCategoriasPlato();
+  const siguienteCodigo = useSiguienteCodigo(plato === null);
   const [pendiente, setPendiente] = useState<ValoresFormularioPlato | null>(null);
-  const [kcalCliente, setKcalCliente] = useState(KCAL_CLIENTE_REFERENCIA);
-  const [kcalBebida, setKcalBebida] = useState(0);
   const {
     register,
     control,
@@ -59,12 +61,17 @@ export function FormularioPlato({ plato, alCerrar }: PropsFormularioPlato) {
     defaultValues: plato ? aValoresFormulario(plato) : VALORES_PLATO_NUEVO,
   });
 
-  const componentes = useWatch({ control, name: "componentes" });
-  const previa = usePreviaPlato({ kcalCliente, kcalBebida, componentes });
+  const [proteina, carbohidratos, grasa, categoria, porcion] = useWatch({
+    control,
+    name: ["proteina", "carbohidratos", "grasa", "categoria", "porcion"],
+  });
+  const porcionFija = aPorcionFija(porcion);
+  const totales = calcularKcalMacros(aMacros({ proteina, carbohidratos, grasa }));
+  const unidad = unidadDeCategoria(categorias.data ?? [], categoria);
+  const codigo = plato?.codigo ?? siguienteCodigo.data ?? "";
   const errorGuardar = guardar.error;
   const camposServidor = camposDeError(errorGuardar);
   const mensaje = mensajeDeError(errorGuardar, textos.errorGuardar);
-  const totales = previa.data?.totales ?? plato?.totales;
 
   const preparar = handleSubmit((valores) => setPendiente(valores));
 
@@ -83,7 +90,7 @@ export function FormularioPlato({ plato, alCerrar }: PropsFormularioPlato) {
         alCerrar={alCerrar}
         titulo={plato ? textos.tituloEditar : textos.tituloCrear}
         forma="completa-en-movil"
-        ancho={880}
+        ancho={760}
         acciones={
           <>
             <BotonSecundario onClick={alCerrar}>{textos.cancelar}</BotonSecundario>
@@ -104,14 +111,49 @@ export function FormularioPlato({ plato, alCerrar }: PropsFormularioPlato) {
             sx={{
               display: "grid",
               gap: 1.5,
-              gridTemplateColumns: { movil: "1fr", tablet: "2fr 1fr 1fr" },
+              gridTemplateColumns: { movil: "1fr", tablet: "minmax(0, 1fr) minmax(0, 3fr)" },
             }}
           >
             <CampoTexto
+              label={textos.codigo}
+              value={codigo}
+              slotProps={{
+                htmlInput: { readOnly: true, "aria-readonly": true },
+                input: { sx: { bgcolor: colores.suave } },
+                inputLabel: { shrink: true },
+              }}
+            />
+            <CampoTexto
               {...register("nombre")}
               label={textos.nombre}
+              placeholder={textos.nombreMarcador}
               error={Boolean(errors.nombre) || Boolean(camposServidor.nombre)}
               helperText={errors.nombre?.message ?? camposServidor.nombre}
+              slotProps={{ inputLabel: { shrink: true } }}
+            />
+          </Box>
+          <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: DOS_COLUMNAS }}>
+            <Controller
+              control={control}
+              name="servicio"
+              render={({ field }) => (
+                <CampoTexto
+                  select
+                  label={textos.servicio}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  inputRef={field.ref}
+                  error={Boolean(errors.servicio)}
+                  helperText={errors.servicio?.message}
+                >
+                  {SERVICIOS_PLATO.map((servicio) => (
+                    <MenuItem key={servicio} value={servicio}>
+                      {textosPlatos.servicio[servicio]}
+                    </MenuItem>
+                  ))}
+                </CampoTexto>
+              )}
             />
             <Controller
               control={control}
@@ -120,84 +162,55 @@ export function FormularioPlato({ plato, alCerrar }: PropsFormularioPlato) {
                 <CampoTexto
                   select
                   label={textos.categoria}
-                  value={field.value}
+                  value={categorias.data ? field.value : ""}
                   onChange={field.onChange}
                   onBlur={field.onBlur}
                   inputRef={field.ref}
-                  error={Boolean(errors.categoria)}
-                  helperText={errors.categoria?.message}
+                  error={Boolean(errors.categoria) || Boolean(camposServidor.categoria)}
+                  helperText={
+                    errors.categoria?.message ??
+                    camposServidor.categoria ??
+                    (categorias.isError ? textos.errorCategorias : undefined)
+                  }
                 >
-                  {CATEGORIAS_PLATO.map((categoria) => (
-                    <MenuItem key={categoria} value={categoria}>
-                      {textosPlatos.categoriaUna[categoria]}
+                  {(categorias.data ?? []).map((opcion) => (
+                    <MenuItem key={opcion.id} value={opcion.id}>
+                      {opcion.nombre}
                     </MenuItem>
                   ))}
                 </CampoTexto>
               )}
             />
+          </Box>
+          <TablaMacrosPlato register={register} errores={errors} totales={totales} />
+          <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: DOS_COLUMNAS }}>
             <CampoTexto
               {...register("precio")}
               label={textos.precio}
-              slotProps={{ htmlInput: { inputMode: "decimal" } }}
+              placeholder="0.00"
               error={Boolean(errors.precio)}
               helperText={errors.precio?.message}
+              slotProps={{ htmlInput: { inputMode: "decimal" }, inputLabel: { shrink: true } }}
+            />
+            <CampoTexto
+              {...register("porcion")}
+              label={textos.porcion}
+              placeholder={textos.porcionMarcador(unidad)}
+              error={Boolean(errors.porcion) || Boolean(camposServidor.porcionFija)}
+              helperText={errors.porcion?.message ?? camposServidor.porcionFija}
+              slotProps={{ htmlInput: { inputMode: "numeric" }, inputLabel: { shrink: true } }}
             />
           </Box>
-          <CampoTexto
-            {...register("ingredientes")}
-            label={textos.ingredientes}
-            fullWidth
-            error={Boolean(errors.ingredientes)}
-            helperText={errors.ingredientes?.message}
-          />
-          <Controller
-            control={control}
-            name="alergenos"
-            render={({ field }) => (
-              <Box>
-                <Typography variant="h3" component="p" sx={{ mb: 1 }}>
-                  {textos.alergenos}
-                </Typography>
-                <GrupoChips
-                  multiple
-                  etiqueta={textos.alergenos}
-                  opciones={ALERGENOS_COMUNES.map((alergeno) => ({
-                    valor: alergeno,
-                    etiqueta: alergeno,
-                  }))}
-                  valores={field.value}
-                  onCambiar={field.onChange}
-                />
-              </Box>
-            )}
-          />
-          <ComponentesPlatoEditables
-            control={control}
-            register={register}
-            errores={errors}
-            calculados={previa.data?.componentes}
-          />
-          {totales ? (
-            <Typography variant="cuerpo" component="p" aria-live="polite" sx={{ fontWeight: 800 }}>
-              {`${textos.total} · ${textos.resumen(
-                totales.kcal,
-                totales.proteinaG,
-                totales.carbohidratosG,
-                totales.grasaG,
-              )}`}
-            </Typography>
-          ) : null}
-          <IntercambiosPlatoEditables control={control} register={register} errores={errors} />
-          <PreviaPorcion
-            kcalCliente={kcalCliente}
-            kcalBebida={kcalBebida}
-            alCambiarKcalCliente={setKcalCliente}
-            alCambiarKcalBebida={setKcalBebida}
-            previa={previa.data}
-            cargando={previa.isFetching}
-            error={previa.isError}
-            completa={esquemaCompleto(componentes)}
-          />
+          <Typography
+            variant="etiqueta"
+            component="p"
+            aria-live="polite"
+            sx={{ px: 1.5, py: 1, bgcolor: colores.suave, borderRadius: `${radios.campo}px` }}
+          >
+            {porcionFija === null
+              ? textos.notaPrecio(unidad)
+              : textos.notaPrecioPorcion(porcionFija, unidad)}
+          </Typography>
           {errorGuardar ? (
             <Box role="alert">
               <BloqueAviso>{mensaje}</BloqueAviso>
@@ -216,20 +229,5 @@ export function FormularioPlato({ plato, alCerrar }: PropsFormularioPlato) {
         confirmando={guardar.isPending}
       />
     </>
-  );
-}
-
-function esquemaCompleto(componentes: ValoresFormularioPlato["componentes"]): boolean {
-  return (
-    componentes.length > 0 &&
-    componentes.every(
-      (componente) =>
-        componente.nombre.trim().length >= 2 &&
-        Number.isFinite(componente.gramos) &&
-        Number.isFinite(componente.kcalPor100g) &&
-        Number.isFinite(componente.proteinaPor100g) &&
-        Number.isFinite(componente.carbohidratosPor100g) &&
-        Number.isFinite(componente.grasaPor100g),
-    )
   );
 }

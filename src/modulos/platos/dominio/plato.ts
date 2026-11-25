@@ -1,164 +1,128 @@
 import { z } from "zod";
 
-export const CATEGORIAS_PLATO = ["plato", "carbohidrato", "ensalada", "bebida", "postre"] as const;
-export const ALERGENOS_COMUNES = [
-  "Gluten",
-  "Lácteos",
-  "Huevo",
-  "Pescado",
-  "Mariscos",
-  "Frutos secos",
-  "Maní",
-  "Soya",
-  "Sésamo",
-] as const;
+export const CANTIDAD_BASE = 100;
+export const KCAL_POR_GRAMO = { proteina: 4, carbohidratos: 4, grasa: 9 } as const;
+export const UNIDADES_PLATO = ["g", "ml"] as const;
+export const SERVICIOS_PLATO = ["almuerzo"] as const;
+export const ID_CATEGORIA_PRINCIPAL = "plato";
+export const MAXIMO_PORCION_FIJA = 5000;
 
-export const GRAMOS_MAXIMOS_COMPONENTE = 2000;
-export const KCAL_CLIENTE_REFERENCIA = 600;
-export const MAXIMO_COMPONENTES = 20;
-export const MAXIMO_INTERCAMBIOS = 20;
-export const ESPERA_PREVIA_MS = 300;
+export type UnidadPlato = (typeof UNIDADES_PLATO)[number];
+export type ServicioPlato = (typeof SERVICIOS_PLATO)[number];
 
-export type CategoriaPlato = (typeof CATEGORIAS_PLATO)[number];
-
-export interface ComponenteEntrada {
+export interface CategoriaPlato {
+  id: string;
   nombre: string;
-  gramos: number;
-  kcalPor100g: number;
-  proteinaPor100g: number;
-  carbohidratosPor100g: number;
-  grasaPor100g: number;
+  unidad: UnidadPlato;
+  base: boolean;
 }
 
-export interface Componente extends ComponenteEntrada {
-  kcal: number;
+export interface MacrosPlato {
   proteinaG: number;
   carbohidratosG: number;
   grasaG: number;
 }
 
-export interface Intercambio {
-  de: string;
-  a: string;
-}
-
-export interface TotalesNutricionales {
+export interface TotalesNutricionales extends MacrosPlato {
   kcal: number;
-  proteinaG: number;
-  carbohidratosG: number;
-  grasaG: number;
+  proteinaKcal: number;
+  carbohidratosKcal: number;
+  grasaKcal: number;
 }
 
 export interface PlatoCatalogo {
   id: string;
   codigo: string;
   nombre: string;
-  categoria: CategoriaPlato;
-  servicio: "almuerzo";
+  categoria: string;
+  servicio: ServicioPlato;
   cantidadBase: number;
-  unidad: "g" | "ml";
+  unidad: UnidadPlato;
   precioCentimos: number;
-  ingredientes: string[];
-  alergenos: string[];
-  componentes: Componente[];
-  intercambios: Intercambio[];
+  porcionFija: number | null;
   totales: TotalesNutricionales;
-}
-
-export interface PorcionCliente {
-  kcalCliente: number;
-  kcalBebida: number;
-  componentes: { nombre: string; gramos: number }[];
-}
-
-export interface PreviaPlato {
-  componentes: Componente[];
-  totales: TotalesNutricionales;
-  porcion: PorcionCliente;
 }
 
 export interface FiltroPlatos {
-  categoria?: CategoriaPlato;
+  categoria?: string;
   q?: string;
   pagina: number;
   tamano?: number;
 }
 
-const esquemaNutriente = z
+export const esquemaIdPlato = z.string().regex(/^[a-z0-9-]{1,64}$/);
+
+export const esquemaIdCategoria = z
+  .string("Elige una categoría.")
+  .regex(/^[a-z0-9-]{1,64}$/, "Elige una categoría.");
+
+export const esquemaGramosMacro = z
   .number("Escribe un número.")
   .min(0, "No puede ser negativo.")
-  .max(100, "Máximo 100 g por 100 g.");
+  .max(CANTIDAD_BASE, "Máximo 100.")
+  .refine((valor) => Number.isInteger(Math.round(valor * 1000) / 100), "Usa máximo un decimal.");
 
-export const esquemaComponenteEntrada = z.object({
-  nombre: z.string().trim().min(2, "Escribe el nombre.").max(60),
-  gramos: z
-    .number("Escribe los gramos.")
-    .int("Usa gramos enteros.")
-    .min(1, "Mínimo 1 g.")
-    .max(GRAMOS_MAXIMOS_COMPONENTE, "Máximo 2000 g."),
-  kcalPor100g: z
-    .number("Escribe un número.")
-    .min(0, "No puede ser negativo.")
-    .max(900, "Máximo 900."),
-  proteinaPor100g: esquemaNutriente,
-  carbohidratosPor100g: esquemaNutriente,
-  grasaPor100g: esquemaNutriente,
-}) satisfies z.ZodType<ComponenteEntrada>;
+export function sumaMacros(macros: MacrosPlato): number {
+  return Math.round((macros.proteinaG + macros.carbohidratosG + macros.grasaG) * 10) / 10;
+}
 
-export const esquemaIntercambio = z.object({
-  de: z.string().trim().min(1, "Elige el componente."),
-  a: z.string().trim().min(2, "Escribe el reemplazo.").max(60),
-}) satisfies z.ZodType<Intercambio>;
-
-const esquemaTextoLista = z.string().trim().min(1).max(60);
+export const MENSAJE_SUMA_MACROS = "La suma de macros no puede pasar de 100.";
 
 export const esquemaDatosPlato = z
   .object({
     nombre: z.string().trim().min(2, "Escribe el nombre del plato.").max(80),
-    categoria: z.enum(CATEGORIAS_PLATO, "Elige una categoría."),
+    servicio: z.enum(SERVICIOS_PLATO, "Elige un servicio."),
+    categoria: esquemaIdCategoria,
     precioCentimos: z
       .number("Escribe un precio válido.")
       .int()
       .min(1, "El precio debe ser mayor que 0.")
       .max(100000),
-    ingredientes: z.array(esquemaTextoLista).max(30),
-    alergenos: z.array(esquemaTextoLista).max(12),
-    componentes: z
-      .array(esquemaComponenteEntrada)
-      .min(1, "Agrega al menos un componente.")
-      .max(MAXIMO_COMPONENTES),
-    intercambios: z.array(esquemaIntercambio).max(MAXIMO_INTERCAMBIOS),
+    porcionFija: z
+      .number("Escribe una porción válida.")
+      .int("Usa gramos enteros.")
+      .min(1, "La porción debe ser mayor que 0.")
+      .max(MAXIMO_PORCION_FIJA, "Máximo 5000.")
+      .nullable(),
+    proteinaG: esquemaGramosMacro,
+    carbohidratosG: esquemaGramosMacro,
+    grasaG: esquemaGramosMacro,
   })
-  .superRefine((plato, contexto) => {
-    const nombres = new Set(plato.componentes.map(({ nombre }) => nombre.toLowerCase()));
-    if (nombres.size !== plato.componentes.length) {
-      contexto.addIssue({
-        code: "custom",
-        path: ["componentes"],
-        message: "Hay componentes repetidos.",
-      });
-    }
-    plato.intercambios.forEach((intercambio, indice) => {
-      if (!nombres.has(intercambio.de.toLowerCase())) {
-        contexto.addIssue({
-          code: "custom",
-          path: ["intercambios", indice, "de"],
-          message: "El componente a cambiar no existe en el plato.",
-        });
-      }
-    });
+  .refine((datos) => sumaMacros(datos) <= CANTIDAD_BASE, {
+    path: ["grasaG"],
+    message: MENSAJE_SUMA_MACROS,
   });
 
 export type DatosPlato = z.infer<typeof esquemaDatosPlato>;
 
-export const esquemaDatosPrevia = z.object({
-  kcalCliente: z.number().int().min(200).max(2500),
-  kcalBebida: z.number().int().min(0).max(1000),
-  componentes: z.array(esquemaComponenteEntrada).min(1).max(MAXIMO_COMPONENTES),
+export const esquemaDatosCategoria = z.object({
+  nombre: z
+    .string()
+    .trim()
+    .min(2, "Escribe el nombre de la categoría.")
+    .max(40, "Máximo 40 caracteres."),
+  unidad: z.enum(UNIDADES_PLATO, "Elige la unidad."),
 });
 
-export type DatosPrevia = z.infer<typeof esquemaDatosPrevia>;
+export type DatosCategoria = z.infer<typeof esquemaDatosCategoria>;
 
-export function etiquetaCantidad(plato: Pick<PlatoCatalogo, "cantidadBase" | "unidad">): string {
-  return `${plato.cantidadBase} ${plato.unidad}`;
+export function calcularKcalMacros(macros: MacrosPlato): TotalesNutricionales {
+  const proteinaKcal = Math.round(macros.proteinaG * KCAL_POR_GRAMO.proteina);
+  const carbohidratosKcal = Math.round(macros.carbohidratosG * KCAL_POR_GRAMO.carbohidratos);
+  const grasaKcal = Math.round(macros.grasaG * KCAL_POR_GRAMO.grasa);
+  return {
+    ...macros,
+    proteinaKcal,
+    carbohidratosKcal,
+    grasaKcal,
+    kcal: proteinaKcal + carbohidratosKcal + grasaKcal,
+  };
+}
+
+export function etiquetaCantidad(plato: Pick<PlatoCatalogo, "unidad" | "porcionFija">): string {
+  return `${plato.porcionFija ?? CANTIDAD_BASE} ${plato.unidad}`;
+}
+
+export function unidadDeCategoria(categorias: readonly CategoriaPlato[], id: string): UnidadPlato {
+  return categorias.find((categoria) => categoria.id === id)?.unidad ?? "g";
 }

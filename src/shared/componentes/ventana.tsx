@@ -29,6 +29,7 @@ export interface PropsVentana {
 
 const estiloHojaInferior: SxProps<Theme> = {
   m: 0,
+  overflow: "hidden",
   width: "100%",
   maxWidth: "100%",
   position: "fixed",
@@ -64,8 +65,8 @@ export function Ventana({
           sx: hojaInferior
             ? estiloHojaInferior
             : pantallaCompleta
-              ? {}
-              : { width: "100%", maxWidth: ancho, m: 2 },
+              ? { overflow: "hidden" }
+              : { width: "100%", maxWidth: ancho, m: 2, overflow: "hidden" },
         },
       }}
     >
@@ -87,7 +88,7 @@ export function Ventana({
             <Typography
               id={idSubtitulo}
               variant="cuerpo"
-              sx={{ color: colores.textoSuave, mt: 0.75 }}
+              sx={{ color: colores.textoSuave, mt: 1.25 }}
             >
               {subtitulo}
             </Typography>
@@ -109,7 +110,15 @@ export function Ventana({
         </IconButton>
       </Box>
       {children ? (
-        <DialogContent sx={{ px: { movil: 2.25, tablet: 3 }, pb: acciones ? 1 : 3 }}>
+        <DialogContent
+          sx={{
+            px: { movil: 2.25, tablet: 3 },
+            pt: 1.25,
+            pb: acciones ? 1 : 2.75,
+            overflowX: "hidden",
+            overflowY: "auto",
+          }}
+        >
           {children}
         </DialogContent>
       ) : null}

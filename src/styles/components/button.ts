@@ -37,6 +37,20 @@ export const boton: Components<Theme>["MuiButton"] = {
         boxShadow: "none",
         opacity: 0.6,
       },
+      "&.MuiButton-colorSuccess": {
+        backgroundColor: colores.verdeTexto,
+        color: colores.blanco,
+        boxShadow: "none",
+        "&:hover": { backgroundColor: colores.verdeTexto, boxShadow: "none" },
+        "&.Mui-disabled": { backgroundColor: colores.verdeTexto, color: colores.blanco },
+      },
+      "&.MuiButton-colorSecondary": {
+        backgroundColor: colores.verdeBosque,
+        color: colores.blanco,
+        boxShadow: "none",
+        "&:hover": { backgroundColor: colores.verdeBosque, boxShadow: "none" },
+        "&.Mui-disabled": { backgroundColor: colores.verdeBosque, color: colores.blanco },
+      },
     },
     outlined: {
       backgroundColor: colores.superficie,

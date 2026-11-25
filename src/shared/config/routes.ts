@@ -3,7 +3,6 @@ export const RUTAS = {
   ingresar: "/ingresar",
   dashboard: "/dashboard",
   pedidos: "/pedidos",
-  pedido: (id: string) => `/pedidos/${encodeURIComponent(id)}`,
   pagos: "/pagos",
   menuDelDia: "/menu-del-dia",
   platos: "/platos",
@@ -15,5 +14,7 @@ export const RUTAS = {
   cocina: "/cocina",
   produccion: "/produccion",
   asignarEntregas: "/asignar-entregas",
+  pedidosAsignados: "/pedidos-asignados",
   misEntregas: "/mis-entregas",
+  miPerfil: "/mi-perfil",
 } as const;

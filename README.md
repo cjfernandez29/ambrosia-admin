@@ -21,7 +21,7 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Se abre en `http://localhost:3001`. Mientras no exista el backend se usan **datos mock** (`NEXT_PUBLIC_USAR_MOCKS=true`): un servidor simulado en el navegador (`src/mock-server/`) que valida la sesión, el rol y las reglas igual que lo hará el backend real.
+Se abre en `http://localhost:3005`. Mientras no exista el backend se usan **datos mock** (`NEXT_PUBLIC_USAR_MOCKS=true`): un servidor simulado en el navegador (`src/mock-server/`) que valida la sesión, el rol y las reglas igual que lo hará el backend real.
 
 ## Variables de entorno
 
@@ -63,7 +63,7 @@ El menú oculta lo que el rol no puede usar, la guarda de ruta lo redirige a su 
 3. **Administrador** → _Asignar entregas_ → **Entrega directa** (recojo) o **Delivery** y elegir repartidor.
 4. **Repartidor** → _Mis entregas_ → **Marcar entregado**.
 
-Las pantallas con pedidos nuevos se actualizan solas cada 15 s. En _Configuración_ hay un botón **Reiniciar datos** (solo administrador y solo con mocks) que devuelve todo al estado inicial sin cerrar la sesión.
+Las pantallas con pedidos nuevos se actualizan solas cada 15 s. Para volver a los datos iniciales del mock, borra la clave `ambrosia-admin:servidor-mock:v1` del `localStorage` del navegador y recarga.
 
 ## Estructura
 
@@ -88,7 +88,7 @@ El código no lleva comentarios. La única excepción es `// TODO: <qué falta>`
 ## Comandos
 
 ```bash
-pnpm dev             # desarrollo en :3001
+pnpm dev             # desarrollo en :3005
 pnpm build
 pnpm lint
 pnpm typecheck

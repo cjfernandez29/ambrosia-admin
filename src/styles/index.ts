@@ -11,6 +11,6 @@ export type { TonoEtapa } from "./tokens/colors";
 export { radios } from "./tokens/radii";
 export { sombras } from "./tokens/shadows";
 export { espacios } from "./tokens/spacing";
-export { puntosQuiebre } from "./tokens/breakpoints";
+export { anchoMenuLateralFijo, puntosQuiebre } from "./tokens/breakpoints";
 export type { PuntoQuiebre } from "./tokens/breakpoints";
 export { familias, variantesTipograficas } from "./tokens/typography";

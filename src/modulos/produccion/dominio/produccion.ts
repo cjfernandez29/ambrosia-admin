@@ -18,19 +18,22 @@ export interface ProduccionDelDia {
   dia: string;
   porcionesAPreparar: number;
   porcionesPreparadas: number;
-  platosDelDia: string[];
   componentes: Pagina<ComponenteProduccion>;
 }
 
 export interface FiltroProduccion {
-  plato: string | null;
+  tipo: TipoComponente | null;
   pagina: number;
 }
 
 export const esquemaFiltroProduccion = z.object({
-  plato: z.string().trim().min(1).max(80).nullable(),
+  tipo: z.enum(TIPOS_COMPONENTE).nullable(),
   pagina: z.number().int().min(1),
 });
+
+export function unidadDeComponente(tipo: TipoComponente): "g" | "ml" {
+  return tipo === "bebida" ? "ml" : "g";
+}
 
 export function porcentajePreparado(
   produccion: Pick<ProduccionDelDia, "porcionesAPreparar" | "porcionesPreparadas">,

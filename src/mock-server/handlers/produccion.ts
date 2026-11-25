@@ -16,17 +16,13 @@ export const handlerProduccion = {
     const delDia = db.pedidos.filter(
       (pedido) => pedido.dia === dia && esPedidoDeProduccion(pedido),
     );
-    const considerados = consulta.plato
-      ? delDia.filter((pedido) => pedido.plato.nombre === consulta.plato)
-      : delDia;
-    const componentes = calcularComponentes(considerados);
+    const componentes = calcularComponentes(delDia).filter(
+      (componente) => !consulta.tipo || componente.tipo === consulta.tipo,
+    );
     return {
       dia,
-      porcionesAPreparar: considerados.length,
-      porcionesPreparadas: considerados.filter(estaPreparado).length,
-      platosDelDia: [...new Set(delDia.map((pedido) => pedido.plato.nombre))].sort((a, b) =>
-        a.localeCompare(b, "es"),
-      ),
+      porcionesAPreparar: delDia.length,
+      porcionesPreparadas: delDia.filter(estaPreparado).length,
       componentes: paginar(componentes, consulta.pagina, consulta.tamano),
     };
   },

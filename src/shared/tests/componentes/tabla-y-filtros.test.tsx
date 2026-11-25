@@ -200,4 +200,40 @@ describe("TablaPaginada", () => {
     expect(screen.getByText("No hay pedidos con estos filtros.")).toBeInTheDocument();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
+
+  it("con alPulsarFila la fila responde al clic y a Enter", async () => {
+    const alPulsarFila = vi.fn();
+    const { usuario } = renderizarConProveedores(
+      <TablaPaginada
+        titulo="Pedidos"
+        columnas={columnas}
+        filas={filas}
+        claveFila={(fila) => fila.codigo}
+        textoVacio="Sin pedidos"
+        alPulsarFila={alPulsarFila}
+        etiquetaFila={(fila) => `Abrir ${fila.codigo}`}
+      />,
+    );
+    await usuario.click(screen.getByText("Rosa Díaz"));
+    expect(alPulsarFila).toHaveBeenLastCalledWith(filas[1]);
+    const fila = screen.getByRole("row", { name: "Abrir AM-1024" });
+    fila.focus();
+    await usuario.keyboard("{Enter}");
+    expect(alPulsarFila).toHaveBeenLastCalledWith(filas[0]);
+    expect(alPulsarFila).toHaveBeenCalledTimes(2);
+  });
+
+  it("sin alPulsarFila la fila no es interactiva", () => {
+    renderizarConProveedores(
+      <TablaPaginada
+        titulo="Pedidos"
+        columnas={columnas}
+        filas={filas}
+        claveFila={(fila) => fila.codigo}
+        textoVacio="Sin pedidos"
+      />,
+    );
+    const fila = screen.getByText("AM-1024").closest("tr");
+    expect(fila).not.toHaveAttribute("tabindex");
+  });
 });

@@ -3,7 +3,7 @@ import { env } from "@/shared/config/env";
 import { conErroresDeDominio } from "@/shared/infraestructura/con-errores-de-dominio";
 import { esperar } from "@/shared/infraestructura/simulated-delay";
 import type { RepositorioPlatos } from "../../dominio/repositorio-platos";
-import { aPaginaPlatos, aPlatoCatalogo, aPreviaPlato } from "../mappers/mapeador-plato";
+import { aPaginaPlatos, aPlatoCatalogo, aSiguienteCodigo } from "../mappers/mapeador-plato";
 
 export function crearRepositorioPlatosMock(
   retrasoMs: number = env.retrasoMockMs,
@@ -19,6 +19,11 @@ export function crearRepositorioPlatosMock(
       // TODO: GET /admin/platos/{id} (BACKEND.md §5).
       return conErroresDeDominio(() => aPlatoCatalogo(servidorMock.platos.obtener(id)));
     },
+    async siguienteCodigo() {
+      await esperar(retrasoMs);
+      // TODO: GET /admin/platos/siguiente-codigo (BACKEND.md §5).
+      return conErroresDeDominio(() => aSiguienteCodigo(servidorMock.platos.siguienteCodigo()));
+    },
     async crear(datos) {
       await esperar(retrasoMs);
       // TODO: POST /admin/platos (BACKEND.md §5).
@@ -29,10 +34,10 @@ export function crearRepositorioPlatosMock(
       // TODO: PUT /admin/platos/{id} (BACKEND.md §5).
       return conErroresDeDominio(() => aPlatoCatalogo(servidorMock.platos.editar(id, datos)));
     },
-    async previsualizar(datos) {
+    async eliminar(id) {
       await esperar(retrasoMs);
-      // TODO: POST /admin/platos/previa { kcalCliente, kcalBebida, componentes } (BACKEND.md §5).
-      return conErroresDeDominio(() => aPreviaPlato(servidorMock.platos.previsualizar(datos)));
+      // TODO: DELETE /admin/platos/{id} (BACKEND.md §5).
+      conErroresDeDominio(() => servidorMock.platos.eliminar(id));
     },
   };
 }

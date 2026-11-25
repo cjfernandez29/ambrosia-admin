@@ -45,6 +45,21 @@ export function accionSiguiente(etapa: EtapaCocina): AccionCocina | null {
   return null;
 }
 
+export function accionesParaMover(origen: EtapaCocina, destino: EtapaCocina): AccionCocina[] {
+  const desde = ETAPAS_COCINA.indexOf(origen);
+  const hasta = ETAPAS_COCINA.indexOf(destino);
+  const acciones: AccionCocina[] = [];
+  for (let indice = desde; indice < hasta; indice += 1) {
+    const accion = accionSiguiente(ETAPAS_COCINA[indice]!);
+    if (accion) acciones.push(accion);
+  }
+  return acciones;
+}
+
+export function puedeMoverse(etapa: EtapaCocina): boolean {
+  return accionSiguiente(etapa) !== null;
+}
+
 export function agruparPorEtapa(
   pedidos: readonly PedidoCocina[],
 ): Record<EtapaCocina, PedidoCocina[]> {

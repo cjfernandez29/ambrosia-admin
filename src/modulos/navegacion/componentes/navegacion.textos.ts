@@ -6,6 +6,7 @@ export const textosNavegacion = {
   cerrarMenu: "Cerrar el menú",
   irAlInicio: "Ir al inicio",
   bloqueada: "Bloqueada",
+  avisosDelGrupo: "pendientes en este grupo",
   secciones: {
     dashboard: "Dashboard",
     pedidos: "Pedidos",
@@ -16,10 +17,19 @@ export const textosNavegacion = {
     suscripciones: "Suscripciones",
     cocina: "Cocina",
     asignar: "Asignar entregas",
+    pedidosAsignados: "Pedidos asignados",
     produccion: "Producción del día",
     usuarios: "Usuarios y roles",
     configuracion: "Configuración",
     misEntregas: "Mis entregas",
+  },
+  grupos: {
+    pedidos: "Pedidos",
+    cocina: "Cocina",
+    seguimientoEntregas: "Entregas",
+    catalogo: "Catálogo",
+    clientes: "Clientes",
+    administracion: "Administración",
   },
   avisoBloqueada: {
     suscripciones: "Suscripciones estará disponible pronto",
@@ -35,5 +45,10 @@ export const textosNavegacion = {
     texto: "Tendrás que ingresar otra vez con tu correo y tu contraseña.",
     confirmar: "Cerrar sesión",
     cancelar: "Cancelar",
+  },
+  menuUsuario: {
+    abrir: (nombre: string) => `Opciones de ${nombre}`,
+    miPerfil: "Mi perfil",
+    cerrarSesion: "Cerrar sesión",
   },
 } as const;

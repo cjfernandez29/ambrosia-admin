@@ -1,31 +1,22 @@
-import type { CategoriaPlatoDto, SeccionMenuIdDto } from "@/api";
+import type { CategoriaPlatoDto } from "@/api";
 
 export interface InfoSeccionMenu {
   nombre: string;
   nota: string;
-  categoria: CategoriaPlatoDto;
 }
 
-export const INFO_SECCIONES_MENU: Readonly<Record<SeccionMenuIdDto, InfoSeccionMenu>> =
-  Object.freeze({
-    almuerzos: {
-      nombre: "Menús - Almuerzos",
-      nota: "Platos de fondo y cremas que se ofrecen hoy.",
-      categoria: "plato",
-    },
-    carbohidratos: {
-      nombre: "Carbohidratos",
-      nota: "Acompañamientos que el cliente combina con su plato.",
-      categoria: "carbohidrato",
-    },
-    ensaladas: {
-      nombre: "Ensaladas",
-      nota: "Ensaladas frescas de la porción del día.",
-      categoria: "ensalada",
-    },
-    bebidas: {
-      nombre: "Bebidas naturales · con stevia",
-      nota: "Bebidas de 250 ml endulzadas con stevia.",
-      categoria: "bebida",
-    },
-  });
+export const NOTAS_SECCIONES_BASE: Readonly<Record<string, string>> = Object.freeze({
+  plato: "Platos de fondo y cremas que se ofrecen hoy. Precio por 100 g.",
+  carbohidrato: "Acompañamientos que el cliente combina con su plato. Precio por 100 g.",
+  ensalada: "Mediana 150 g o grande 300 g. Precio por porción.",
+  bebida: "Bebidas endulzadas con stevia. Precio por 100 ml.",
+});
+
+export function infoSeccionMenu(categoria: CategoriaPlatoDto): InfoSeccionMenu {
+  return {
+    nombre: categoria.nombre,
+    nota:
+      NOTAS_SECCIONES_BASE[categoria.id] ??
+      `Platos de ${categoria.nombre.toLowerCase()} que se ofrecen hoy. Precio por 100 ${categoria.unidad}.`,
+  };
+}

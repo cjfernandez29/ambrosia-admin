@@ -6,7 +6,6 @@ export function crearProduccionDePrueba(cambios: Partial<ProduccionDelDia> = {})
     dia: "2026-11-21",
     porcionesAPreparar: 4,
     porcionesPreparadas: 1,
-    platosDelDia: ["Seco de pollo"],
     componentes: {
       items: [
         {
@@ -33,7 +32,7 @@ export function crearRepositorioProduccionFake(): RepositorioProduccionFake {
   const fake: RepositorioProduccionFake = {
     llamadas: [],
     async obtener(filtro) {
-      fake.llamadas.push(`obtener:${filtro.plato ?? "todos"}:${filtro.pagina}`);
+      fake.llamadas.push(`obtener:${filtro.tipo ?? "todos"}:${filtro.pagina}`);
       return crearProduccionDePrueba();
     },
   };

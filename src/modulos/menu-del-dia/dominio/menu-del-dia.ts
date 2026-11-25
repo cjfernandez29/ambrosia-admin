@@ -1,14 +1,13 @@
 import { z } from "zod";
 
-export const IDS_SECCION_MENU = ["almuerzos", "carbohidratos", "ensaladas", "bebidas"] as const;
-
-export type IdSeccionMenu = (typeof IDS_SECCION_MENU)[number];
+export type IdSeccionMenu = string;
 
 export interface PlatoDelMenu {
   platoId: string;
   nombre: string;
   kcal: number;
   precioCentimos: number;
+  porcionFija: number | null;
   activo: boolean;
 }
 
@@ -16,7 +15,8 @@ export interface SeccionMenu {
   id: IdSeccionMenu;
   nombre: string;
   nota: string;
-  categoria: "plato" | "carbohidrato" | "ensalada" | "bebida" | "postre";
+  categoria: string;
+  unidad: "g" | "ml";
   platos: PlatoDelMenu[];
 }
 
@@ -25,9 +25,15 @@ export interface MenuDelDia {
   secciones: SeccionMenu[];
 }
 
-export const esquemaIdSeccionMenu = z.enum(IDS_SECCION_MENU);
+export const esquemaIdSeccionMenu = z.string().regex(/^[a-z0-9-]{1,64}$/);
 export const esquemaIdPlato = z.string().regex(/^[a-z0-9-]{1,64}$/);
 export const esquemaDisponibilidad = z.boolean();
+
+export const CANTIDAD_BASE_MENU = 100;
+
+export function cantidadDe(plato: Pick<PlatoDelMenu, "porcionFija">): number {
+  return plato.porcionFija ?? CANTIDAD_BASE_MENU;
+}
 
 export function contarActivos(seccion: SeccionMenu): number {
   return seccion.platos.filter((plato) => plato.activo).length;

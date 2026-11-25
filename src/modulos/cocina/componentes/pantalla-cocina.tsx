@@ -28,7 +28,7 @@ type Vista = "kanban" | "tabla";
 
 export function PantallaCocina() {
   const consulta = usePedidosCocina();
-  const { empezar, marcarListo } = useAccionesCocina();
+  const { empezar, marcarListo, mover } = useAccionesCocina();
   const [vista, setVista] = useState<Vista>("kanban");
   const [franja, setFranja] = useState<string>(TODAS);
   const [etiquetaDe, setEtiquetaDe] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export function PantallaCocina() {
   const franjas = franjasDe(pedidos);
   const franjaActiva = franja === TODAS || franjas.includes(franja) ? franja : TODAS;
   const visibles = filtrarPorFranja(pedidos, franjaActiva === TODAS ? null : franjaActiva);
-  const ocupado = empezar.isPending || marcarListo.isPending;
+  const ocupado = empezar.isPending || marcarListo.isPending || mover.isPending;
 
   const opciones: OpcionFiltro<string>[] = [
     { valor: TODAS, etiqueta: textos.franja.todas, cantidad: pedidos.length },
@@ -96,6 +96,7 @@ export function PantallaCocina() {
           ocupado={ocupado}
           alEmpezar={(pedido) => empezar.mutate(pedido.id)}
           alMarcarListo={(pedido) => marcarListo.mutate(pedido.id)}
+          alMover={(pedido, acciones) => mover.mutate({ id: pedido.id, acciones })}
           alVerEtiqueta={(pedido) => setEtiquetaDe(pedido.id)}
         />
       ) : null}

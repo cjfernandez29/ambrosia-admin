@@ -53,52 +53,55 @@ export function TarjetaPagoPendiente({
             {formatearHoraLima(new Date(pago.hora))}
           </Typography>
         </Box>
-        <Box sx={{ display: "grid", gap: 0.5 }}>
-          <Typography variant="etiquetaAdmin" component="p">
-            {textos.capturaEtiqueta}
-          </Typography>
-          {esCapturaSegura(pago.capturaUrl) ? (
-            <ButtonBase
-              onClick={alAmpliar}
-              aria-label={textos.ampliar(pago.codigo)}
-              sx={{
-                justifySelf: "start",
-                borderRadius: `${radios.tarjeta}px`,
-                overflow: "hidden",
-                border: `1px solid ${colores.borde}`,
-                "&.Mui-focusVisible": {
-                  outline: `3px solid ${colores.verdeHoja}`,
-                  outlineOffset: 2,
-                },
-              }}
-            >
-              <Box
-                component="img"
-                src={pago.capturaUrl}
-                alt={textos.altCaptura(pago.codigo)}
-                sx={{ display: "block", width: 120, height: 160, objectFit: "cover" }}
-              />
-            </ButtonBase>
-          ) : (
-            <Typography variant="cuerpo" component="p">
-              {textos.sinCaptura}
+        <Box sx={{ display: "flex", gap: 2, alignItems: "flex-start", flexWrap: "wrap" }}>
+          <Box sx={{ display: "grid", gap: 0.5, flexShrink: 0 }}>
+            <Typography variant="etiquetaAdmin" component="p">
+              {textos.capturaEtiqueta}
             </Typography>
-          )}
-        </Box>
-        <Box
-          component="dl"
-          sx={{
-            m: 0,
-            display: "grid",
-            gap: 1.25,
-            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-          }}
-        >
-          <Dato etiqueta={textos.plato} valor={pago.plato} />
-          <Dato etiqueta={textos.metodo} valor={textosPagos.metodos[pago.metodo]} />
-          <Dato etiqueta={textos.monto} valor={formatearPrecio(pago.montoCentimos)} />
-          <Dato etiqueta={textos.pedido} valor={pago.codigo} />
-          <Dato etiqueta={textos.operacion} valor={pago.numeroOperacion ?? textos.sinOperacion} />
+            {esCapturaSegura(pago.capturaUrl) ? (
+              <ButtonBase
+                onClick={alAmpliar}
+                aria-label={textos.ampliar(pago.codigo)}
+                sx={{
+                  justifySelf: "start",
+                  borderRadius: `${radios.tarjeta}px`,
+                  overflow: "hidden",
+                  border: `1px solid ${colores.borde}`,
+                  "&.Mui-focusVisible": {
+                    outline: `3px solid ${colores.verdeHoja}`,
+                    outlineOffset: 2,
+                  },
+                }}
+              >
+                <Box
+                  component="img"
+                  src={pago.capturaUrl}
+                  alt={textos.altCaptura(pago.codigo)}
+                  sx={{ display: "block", width: 120, height: 160, objectFit: "cover" }}
+                />
+              </ButtonBase>
+            ) : (
+              <Typography variant="cuerpo" component="p">
+                {textos.sinCaptura}
+              </Typography>
+            )}
+          </Box>
+          <Box
+            component="dl"
+            sx={{
+              m: 0,
+              flex: "1 1 160px",
+              minWidth: 0,
+              display: "grid",
+              gap: 1.25,
+              alignContent: "start",
+            }}
+          >
+            <Dato etiqueta={textos.plato} valor={pago.plato} />
+            <Dato etiqueta={textos.metodo} valor={textosPagos.metodos[pago.metodo]} />
+            <Dato etiqueta={textos.monto} valor={formatearPrecio(pago.montoCentimos)} />
+            <Dato etiqueta={textos.pedido} valor={pago.codigo} />
+          </Box>
         </Box>
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
           <BotonPrincipal cargando={confirmando} deshabilitado={ocupado} onClick={alConfirmar}>

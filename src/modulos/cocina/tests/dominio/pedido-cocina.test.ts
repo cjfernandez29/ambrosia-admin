@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   accionSiguiente,
+  accionesParaMover,
   agruparPorEtapa,
+  puedeMoverse,
   filtrarPorFranja,
   franjasDe,
 } from "../../dominio/pedido-cocina";
@@ -12,6 +14,17 @@ describe("dominio de cocina", () => {
     expect(accionSiguiente("por_preparar")).toBe("empezar");
     expect(accionSiguiente("en_cocina")).toBe("listo");
     expect(accionSiguiente("listo_para_entregar")).toBeNull();
+  });
+
+  it("mover entre columnas solo avanza y encadena las acciones", () => {
+    expect(accionesParaMover("por_preparar", "en_cocina")).toEqual(["empezar"]);
+    expect(accionesParaMover("por_preparar", "listo_para_entregar")).toEqual(["empezar", "listo"]);
+    expect(accionesParaMover("en_cocina", "listo_para_entregar")).toEqual(["listo"]);
+    expect(accionesParaMover("en_cocina", "por_preparar")).toEqual([]);
+    expect(accionesParaMover("listo_para_entregar", "en_cocina")).toEqual([]);
+    expect(accionesParaMover("en_cocina", "en_cocina")).toEqual([]);
+    expect(puedeMoverse("por_preparar")).toBe(true);
+    expect(puedeMoverse("listo_para_entregar")).toBe(false);
   });
 
   it("agrupa los pedidos por etapa", () => {

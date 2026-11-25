@@ -19,6 +19,10 @@ describe("PERMISOS_POR_ROL", () => {
     }
   });
 
+  it("los tres roles pueden ver Mi perfil", () => {
+    expect(rolesQuePuedenVer(RUTAS.miPerfil)).toEqual([...ROLES_EQUIPO]);
+  });
+
   it("pantalla inicial por rol", () => {
     expect(rutaInicialDe("administrador")).toBe(RUTAS.dashboard);
     expect(rutaInicialDe("cocinero")).toBe(RUTAS.cocina);

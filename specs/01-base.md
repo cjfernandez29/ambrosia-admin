@@ -15,8 +15,8 @@ Tener el proyecto `ambrosia-admin` funcionando con la misma base técnica que `a
 
 | Pieza                             | Cambio                                                                                                   |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `package.json`                    | nombre `ambrosia-admin`; `dev` y `start` con `-p 3001`; sin `leaflet`, `react-leaflet`, `@types/leaflet` |
-| `.claude/launch.json`             | puerto 3001                                                                                              |
+| `package.json`                    | nombre `ambrosia-admin`; `dev` y `start` con `-p 3005`; sin `leaflet`, `react-leaflet`, `@types/leaflet` |
+| `.claude/launch.json`             | puerto 3005                                                                                              |
 | `eslint.config.mjs`               | `MODULOS` = los 14 módulos del admin (`CEREBRO.md` §3); sin reglas de Leaflet                            |
 | `next.config.ts`                  | `img-src 'self' data: blob:` (sin OpenStreetMap); `Permissions-Policy` con `geolocation=()`              |
 | `styles/tokens/breakpoints.ts`    | nuevo `escritorioAmplio: 1536` (2xl); aumentación de tipos en `theme-types.d.ts`                         |

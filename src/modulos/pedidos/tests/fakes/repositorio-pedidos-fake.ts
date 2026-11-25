@@ -27,7 +27,6 @@ export function crearPedidoDePrueba(cambios: Partial<PedidoAdmin> = {}): PedidoA
     pago: {
       metodo: "yape",
       montoCentimos: 1790,
-      numeroOperacion: null,
       capturaUrl: null,
       estado: "confirmado",
     },

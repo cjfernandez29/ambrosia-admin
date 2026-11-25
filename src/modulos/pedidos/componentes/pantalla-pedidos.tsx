@@ -5,7 +5,6 @@ import Link from "@mui/material/Link";
 import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import { ClipboardList } from "lucide-react";
-import NextLink from "next/link";
 import { useEffect, useState } from "react";
 import {
   Buscador,
@@ -13,14 +12,11 @@ import {
   EncabezadoConFecha,
   EstadoError,
   EstadoVacio,
-  EtiquetaAlergia,
   FiltrosChips,
-  Pastilla,
   TablaPaginada,
   type ColumnaTabla,
   type OpcionFiltro,
 } from "@/shared/componentes";
-import { RUTAS } from "@/shared/config/routes";
 import { useValorDiferido } from "@/shared/hooks";
 import { formatearPrecio } from "@/shared/utils/currency";
 import {
@@ -30,10 +26,13 @@ import {
   type FiltroEstado,
   type PedidoAdmin,
 } from "../dominio/pedido";
+import { EtiquetaPedido } from "./etiqueta-pedido";
 import { useFiltrosPedidos } from "./hooks/use-filtros-pedidos";
 import { useContadoresPorEtapa, usePedidos } from "./hooks/use-pedidos";
+import { PanelDetallePedido } from "./panel-detalle-pedido";
 import { PastillaEtapa } from "./pastilla-etapa";
 import { textosPedidos } from "./pedidos.textos";
+import { VentanaAvisoPedido, type AvisoPedido } from "./ventana-aviso-pedido";
 
 const textos = textosPedidos;
 
@@ -50,6 +49,20 @@ export function PantallaPedidos() {
   const diferida = useValorDiferido(busqueda.trim(), 250);
   const consulta = usePedidos(filtro);
   const contadores = useContadoresPorEtapa();
+  const [pedidoAbierto, setPedidoAbierto] = useState<PedidoAdmin | null>(null);
+  const [panelAbierto, setPanelAbierto] = useState(false);
+  const [aviso, setAviso] = useState<AvisoPedido | null>(null);
+  const [avisoAbierto, setAvisoAbierto] = useState(false);
+
+  const abrirPedido = (pedido: PedidoAdmin) => {
+    setPedidoAbierto(pedido);
+    setPanelAbierto(true);
+  };
+
+  const abrirAviso = (nuevo: AvisoPedido) => {
+    setAviso(nuevo);
+    setAvisoAbierto(true);
+  };
 
   useEffect(() => {
     if (diferida !== filtro.q) cambiar({ q: diferida, pagina: 1 });
@@ -71,10 +84,16 @@ export function PantallaPedidos() {
       esencial: true,
       celda: (fila) => (
         <Link
-          component={NextLink}
-          href={RUTAS.pedido(fila.id)}
+          component="button"
+          type="button"
+          underline="always"
           aria-label={textos.tabla.verPedido(fila.codigo)}
-          sx={{ fontWeight: 800 }}
+          onClick={(evento) => {
+            evento.stopPropagation();
+            abrirPedido(fila);
+          }}
+          onKeyDown={(evento) => evento.stopPropagation()}
+          sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }}
         >
           {fila.codigo}
         </Link>
@@ -89,8 +108,26 @@ export function PantallaPedidos() {
           <Typography variant="textoTabla" component="span">
             {fila.cliente.nombre}
           </Typography>
-          <EtiquetaAlergia alergias={fila.alergias} />
-          {fila.nota ? <Pastilla variante="info">{textos.tabla.nota}</Pastilla> : null}
+          {fila.alergias.length > 0 || fila.nota ? (
+            <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
+              {fila.alergias.length > 0 ? (
+                <EtiquetaPedido
+                  variante="alergias"
+                  texto={textos.tabla.alergias}
+                  etiqueta={textos.tabla.verAlergias(fila.cliente.nombre)}
+                  alPulsar={() => abrirAviso({ tipo: "alergias", pedido: fila })}
+                />
+              ) : null}
+              {fila.nota ? (
+                <EtiquetaPedido
+                  variante="nota"
+                  texto={textos.tabla.nota}
+                  etiqueta={textos.tabla.verNota(fila.cliente.nombre)}
+                  alPulsar={() => abrirAviso({ tipo: "nota", pedido: fila })}
+                />
+              ) : null}
+            </Box>
+          ) : null}
         </Box>
       ),
     },
@@ -173,8 +210,20 @@ export function PantallaPedidos() {
             unidad: textos.tabla.unidad,
             onCambiar: (pagina) => cambiar({ pagina }),
           }}
+          alPulsarFila={abrirPedido}
+          etiquetaFila={(fila) => textos.tabla.verPedido(fila.codigo)}
         />
       ) : null}
+      <PanelDetallePedido
+        pedido={pedidoAbierto}
+        abierto={panelAbierto}
+        alCerrar={() => setPanelAbierto(false)}
+      />
+      <VentanaAvisoPedido
+        aviso={aviso}
+        abierta={avisoAbierto}
+        alCerrar={() => setAvisoAbierto(false)}
+      />
     </ContenedorPantalla>
   );
 }

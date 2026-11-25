@@ -18,18 +18,20 @@ export const PERMISOS_POR_ROL = {
       "/suscripciones",
       "/cocina",
       "/asignar-entregas",
+      "/pedidos-asignados",
       "/produccion",
       "/usuarios",
       "/configuracion",
+      "/mi-perfil",
     ],
   },
   cocinero: {
     rutaInicial: "/cocina",
-    rutas: ["/cocina", "/produccion"],
+    rutas: ["/cocina", "/produccion", "/mi-perfil"],
   },
   repartidor: {
     rutaInicial: "/mis-entregas",
-    rutas: ["/mis-entregas"],
+    rutas: ["/mis-entregas", "/mi-perfil"],
   },
 } as const satisfies Record<RolEquipo, PermisosRol>;
 

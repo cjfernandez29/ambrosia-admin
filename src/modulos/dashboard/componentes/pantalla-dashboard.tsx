@@ -37,7 +37,7 @@ export function PantallaDashboard() {
         />
       ) : null}
       {resumen ? (
-        <Box sx={{ display: "grid", gap: 2.5 }}>
+        <Box sx={{ display: "grid", gap: 1.5 }}>
           <Box
             sx={{
               display: "grid",
@@ -78,8 +78,8 @@ export function PantallaDashboard() {
           <Box
             sx={{
               display: "grid",
-              gap: 2,
-              alignItems: "start",
+              gap: 1.5,
+              alignItems: "stretch",
               gridTemplateColumns: { movil: "1fr", escritorio: "repeat(2, minmax(0, 1fr))" },
             }}
           >

@@ -5,17 +5,10 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
-import {
-  BotonPrincipal,
-  BotonSecundario,
-  EtiquetaAlergia,
-  Icono,
-  Pastilla,
-  Tarjeta,
-} from "@/shared/componentes";
+import { BotonPrincipal, EtiquetaAlergia, Icono, Pastilla, Tarjeta } from "@/shared/componentes";
 import { accionSiguiente, type PedidoCocina } from "../dominio/pedido-cocina";
 import { textosCocina } from "./cocina.textos";
-import { DetallePedidoCocina } from "./detalle-pedido-cocina";
+import { DetallePedidoCocina, ResumenPorcionesCocina } from "./detalle-pedido-cocina";
 
 const textos = textosCocina;
 
@@ -51,6 +44,7 @@ export function TarjetaPedidoCocina({
           {pedido.cliente}
         </Typography>
         <EtiquetaAlergia alergias={pedido.alergias} />
+        <ResumenPorcionesCocina pedido={pedido} />
         <ButtonBase
           aria-expanded={abierto}
           aria-controls={idDetalle}
@@ -72,22 +66,22 @@ export function TarjetaPedidoCocina({
         </Box>
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
           {accion === "empezar" ? (
-            <BotonPrincipal deshabilitado={ocupado} onClick={alEmpezar}>
+            <BotonPrincipal tono="naranja" deshabilitado={ocupado} onClick={alEmpezar}>
               {textos.acciones.empezar}
               <Box component="span" sx={ocultoVisualmente}>{` ${pedido.codigo}`}</Box>
             </BotonPrincipal>
           ) : null}
           {accion === "listo" ? (
-            <BotonPrincipal deshabilitado={ocupado} onClick={alMarcarListo}>
+            <BotonPrincipal tono="hoja" deshabilitado={ocupado} onClick={alMarcarListo}>
               {textos.acciones.listo}
               <Box component="span" sx={ocultoVisualmente}>{` ${pedido.codigo}`}</Box>
             </BotonPrincipal>
           ) : null}
           {pedido.etapa === "listo_para_entregar" ? (
-            <BotonSecundario onClick={alVerEtiqueta}>
+            <BotonPrincipal tono="bosque" onClick={alVerEtiqueta}>
               {textos.acciones.etiqueta}
               <Box component="span" sx={ocultoVisualmente}>{` ${pedido.codigo}`}</Box>
-            </BotonSecundario>
+            </BotonPrincipal>
           ) : null}
         </Box>
       </Box>

@@ -21,9 +21,10 @@ Estados compartidos con la web del cliente: `recibido`, `en_cocina`, `en_camino`
 
 ## 5 · Pantallas (diseño)
 
-- `/pedidos`: filtros por estado en chips con contador (Todos + cada estado; `select` cuando no caben), buscador, tabla paginada: Código · Cliente (con "ALERGIAS" y "NOTA") · Plato · Entrega (Delivery / Recojo) · Franja · Pago (método, "pend.") · Estado · Total. Vacío: "No hay pedidos con estos filtros." El filtro vive en `?estado=&q=&pagina=` (validado).
-- `/pedidos/[id]`: código, cliente, estado; ALERGIAS y NOTAS destacadas; Plato con gramos, Carbohidratos con gramos, Bebida, Ensalada, Cubiertos, Extras; Entrega (tipo · franja, dirección); Repartidor; Pago (método, confirmado / rechazado); Total. Chips de estado para cambiarlo (solo transiciones válidas; sin estados si el pago no está confirmado o fue rechazado).
-- Celular: tabla con Código, Cliente y Estado (`ord`); detalle a pantalla completa.
+- `/pedidos`: filtros por estado en chips con contador (Todos + cada estado; `select` cuando no caben), buscador, tabla paginada: Código (subrayado) · Cliente (con las etiquetas "ALERGIAS" y "NOTA": al tocarlas se abre una ventana con el detalle de las alergias o de la nota) · Plato · Entrega (Delivery / Recojo) · Franja · Pago (método, "pend.") · Estado · Total. Tocar cualquier parte de la fila (o Enter con la fila enfocada) abre el **panel lateral de detalle** sin salir de la lista. Vacío: "No hay pedidos con estos filtros." El filtro vive en `?estado=&q=&pagina=` (validado).
+- Panel lateral de detalle (desde `/pedidos`, solo lectura): código, cliente, estado y botón cerrar; ALERGIAS y NOTAS en texto; tarjeta con Plato y Carbohidratos (con gramos), Bebida, Ensalada, Cubiertos y Extras; Entrega (tipo · franja, dirección); Repartidor (solo delivery); Pago (método); Total fijo abajo. No cambia el estado.
+- `/pedidos/[id]` (enlaces desde otras pantallas, p. ej. Pedidos asignados): el mismo contenido del panel, más los chips de estado para cambiarlo (solo transiciones válidas; sin estados si el pago no está confirmado o fue rechazado).
+- Celular: tabla con Código, Cliente y Estado (`ord`); el panel lateral y `/pedidos/[id]` ocupan todo el ancho.
 
 ## 6 · Contrato (`src/api/pedidos-admin.contrato.ts`)
 
@@ -42,7 +43,7 @@ Transiciones (todas las válidas e inválidas), filtros y búsqueda, `?estado=` 
 ## 9 · Criterios de aceptación
 
 - El detalle nunca permite saltar a un estado no permitido.
-- Las alergias se ven en la lista y en el detalle.
+- Las alergias se ven en la lista (etiqueta "ALERGIAS" que abre su detalle) y en el detalle.
 
 ## 10 · Backend
 

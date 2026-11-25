@@ -1,15 +1,23 @@
 "use client";
 
 import Box from "@mui/material/Box";
-import { ItemMenu, type FormaItemMenu } from "./item-menu";
+import { useState } from "react";
+import { GrupoMenu } from "./grupo-menu";
+import { ItemMenu } from "./item-menu";
 import { textosNavegacion } from "./navegacion.textos";
-import type { ContadoresMenu, IdSeccion, SeccionNavegacion } from "./secciones-navegacion";
+import {
+  agruparSecciones,
+  grupoDeSeccion,
+  type ContadoresMenu,
+  type IdGrupo,
+  type IdSeccion,
+  type SeccionNavegacion,
+} from "./secciones-navegacion";
 
 export interface PropsListaSecciones {
   secciones: readonly SeccionNavegacion[];
   seccionActiva: IdSeccion | null;
   contadores: ContadoresMenu | null;
-  forma?: FormaItemMenu;
   alNavegar?: () => void;
 }
 
@@ -17,10 +25,14 @@ export function ListaSecciones({
   secciones,
   seccionActiva,
   contadores,
-  forma = "columna",
   alNavegar,
 }: PropsListaSecciones) {
-  const enFila = forma === "fila";
+  const [abierto, setAbierto] = useState<{ grupo: IdGrupo | null; seccion: IdSeccion | null }>(
+    () => ({ grupo: grupoDeSeccion(seccionActiva), seccion: seccionActiva }),
+  );
+  const grupoAbierto =
+    abierto.seccion === seccionActiva ? abierto.grupo : grupoDeSeccion(seccionActiva);
+  const { sueltas, grupos } = agruparSecciones(secciones);
 
   return (
     <Box component="nav" aria-label={textosNavegacion.navegacionPrincipal} sx={{ minWidth: 0 }}>
@@ -29,15 +41,13 @@ export function ListaSecciones({
         sx={{
           listStyle: "none",
           m: 0,
-          p: enFila ? 0.5 : 0,
+          p: 0,
           display: "flex",
-          flexDirection: enFila ? "row" : "column",
+          flexDirection: "column",
           gap: 0.5,
-          overflowX: enFila ? "auto" : "visible",
-          scrollbarWidth: "thin",
         }}
       >
-        {secciones.map((seccion) => (
+        {sueltas.map((seccion) => (
           <Box component="li" key={seccion.id} sx={{ flexShrink: 0 }}>
             <ItemMenu
               seccion={seccion}
@@ -47,10 +57,25 @@ export function ListaSecciones({
                   ? (contadores[seccion.claveContador] ?? null)
                   : null
               }
-              forma={forma}
               alNavegar={alNavegar}
             />
           </Box>
+        ))}
+        {grupos.map((grupo) => (
+          <GrupoMenu
+            key={grupo.id}
+            grupo={grupo}
+            abierto={grupo.id === grupoAbierto}
+            seccionActiva={seccionActiva}
+            contadores={contadores}
+            alAlternar={() =>
+              setAbierto({
+                grupo: grupo.id === grupoAbierto ? null : grupo.id,
+                seccion: seccionActiva,
+              })
+            }
+            alNavegar={alNavegar}
+          />
         ))}
       </Box>
     </Box>

@@ -1,50 +1,26 @@
-import type {
-  ComponenteDto,
-  ComponenteEntradaDto,
-  GuardarPlatoDto,
-  PlatoCatalogoDto,
-  PorcionClienteDto,
-  TotalesPlatoDto,
+import {
+  CANTIDAD_BASE_PLATO,
+  KCAL_POR_GRAMO,
+  type GuardarPlatoDto,
+  type PlatoCatalogoDto,
+  type TotalesPlatoDto,
+  type UnidadPlatoDto,
 } from "@/api";
 
-export function calcularComponente(entrada: ComponenteEntradaDto): ComponenteDto {
-  const factor = entrada.gramos / 100;
+export function calcularTotalesPlato(
+  macros: Pick<GuardarPlatoDto, "proteinaG" | "carbohidratosG" | "grasaG">,
+): TotalesPlatoDto {
+  const proteinaKcal = Math.round(macros.proteinaG * KCAL_POR_GRAMO.proteina);
+  const carbohidratosKcal = Math.round(macros.carbohidratosG * KCAL_POR_GRAMO.carbohidratos);
+  const grasaKcal = Math.round(macros.grasaG * KCAL_POR_GRAMO.grasa);
   return {
-    ...entrada,
-    kcal: Math.round(entrada.kcalPor100g * factor),
-    proteinaG: Math.round(entrada.proteinaPor100g * factor),
-    carbohidratosG: Math.round(entrada.carbohidratosPor100g * factor),
-    grasaG: Math.round(entrada.grasaPor100g * factor),
-  };
-}
-
-export function calcularTotales(componentes: readonly ComponenteDto[]): TotalesPlatoDto {
-  return componentes.reduce<TotalesPlatoDto>(
-    (total, componente) => ({
-      kcal: total.kcal + componente.kcal,
-      proteinaG: total.proteinaG + componente.proteinaG,
-      carbohidratosG: total.carbohidratosG + componente.carbohidratosG,
-      grasaG: total.grasaG + componente.grasaG,
-    }),
-    { kcal: 0, proteinaG: 0, carbohidratosG: 0, grasaG: 0 },
-  );
-}
-
-export function calcularPorcionEnGramos(
-  componentes: readonly ComponenteDto[],
-  kcalCliente: number,
-  kcalBebida: number,
-): PorcionClienteDto {
-  const totales = calcularTotales(componentes);
-  const objetivo = Math.max(kcalCliente - kcalBebida, 0);
-  const factor = totales.kcal > 0 ? objetivo / totales.kcal : 1;
-  return {
-    kcalCliente,
-    kcalBebida,
-    componentes: componentes.map(({ nombre, gramos }) => ({
-      nombre,
-      gramos: Math.max(Math.round(gramos * factor), 0),
-    })),
+    kcal: proteinaKcal + carbohidratosKcal + grasaKcal,
+    proteinaG: macros.proteinaG,
+    carbohidratosG: macros.carbohidratosG,
+    grasaG: macros.grasaG,
+    proteinaKcal,
+    carbohidratosKcal,
+    grasaKcal,
   };
 }
 
@@ -52,22 +28,19 @@ export function construirPlatoCatalogo(
   id: string,
   codigo: string,
   entrada: GuardarPlatoDto,
+  unidad: UnidadPlatoDto,
 ): PlatoCatalogoDto {
-  const componentes = entrada.componentes.map(calcularComponente);
   return {
     id,
     codigo,
     nombre: entrada.nombre,
     categoria: entrada.categoria,
     servicio: "almuerzo",
-    cantidadBase: componentes.reduce((suma, { gramos }) => suma + gramos, 0),
-    unidad: entrada.categoria === "bebida" ? "ml" : "g",
+    cantidadBase: CANTIDAD_BASE_PLATO,
+    unidad,
     precioCentimos: entrada.precioCentimos,
-    ingredientes: entrada.ingredientes ?? [],
-    alergenos: entrada.alergenos ?? [],
-    componentes,
-    intercambios: entrada.intercambios ?? [],
-    totales: calcularTotales(componentes),
+    porcionFija: entrada.porcionFija ?? null,
+    totales: calcularTotalesPlato(entrada),
   };
 }
 

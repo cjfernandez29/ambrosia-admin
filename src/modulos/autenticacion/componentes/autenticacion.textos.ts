@@ -44,7 +44,7 @@ export const textosAutenticacion = {
   },
   sesionTerminada: "Tu sesión terminó. Vuelve a ingresar.",
   roles: {
-    administrador: "Administrador · Nutricionista",
+    administrador: "Administrador",
     cocinero: "Cocinero",
     repartidor: "Repartidor",
   },

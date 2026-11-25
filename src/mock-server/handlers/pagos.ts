@@ -45,7 +45,6 @@ export const handlerPagos = {
         plato: pedido.plato.nombre,
         metodo: pedido.pago.metodo,
         montoCentimos: pedido.pago.montoCentimos,
-        numeroOperacion: pedido.pago.numeroOperacion,
         capturaUrl: pedido.pago.capturaUrl,
       }));
   },

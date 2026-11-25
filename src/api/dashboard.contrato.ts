@@ -16,7 +16,7 @@ export const esquemaResumenDiaDto = z.object({
     .max(30),
   platosMasPedidos: z
     .array(z.object({ plato: z.string().min(1).max(80), cantidad: z.number().int().min(1) }))
-    .max(10),
+    .max(4),
 });
 
 export const esquemaConsultaResumenDiaDto = z.object({ dia: esquemaDiaIso.optional() });

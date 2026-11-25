@@ -18,26 +18,26 @@ describe("casos de uso del menú del día", () => {
 
   it("agrega, quita y cambia con datos válidos", async () => {
     const repositorio = crearRepositorioMenuDelDiaFake();
-    await agregarPlatoASeccion(repositorio, "almuerzos", "plato-3");
-    await quitarPlatoDeSeccion(repositorio, "almuerzos", "plato-3");
-    await cambiarDisponibilidad(repositorio, "almuerzos", "plato-1", false);
+    await agregarPlatoASeccion(repositorio, "plato", "plato-3");
+    await quitarPlatoDeSeccion(repositorio, "plato", "plato-3");
+    await cambiarDisponibilidad(repositorio, "plato", "plato-1", false);
     expect(repositorio.llamadas).toEqual([
-      "agregar:almuerzos:plato-3",
-      "quitar:almuerzos:plato-3",
-      "cambiar:almuerzos:plato-1:false",
+      "agregar:plato:plato-3",
+      "quitar:plato:plato-3",
+      "cambiar:plato:plato-1:false",
     ]);
   });
 
   it("rechaza sección, id o valor inválidos sin llamar al repositorio", async () => {
     const repositorio = crearRepositorioMenuDelDiaFake();
-    await expect(agregarPlatoASeccion(repositorio, "postres", "plato-1")).rejects.toBeInstanceOf(
+    await expect(agregarPlatoASeccion(repositorio, "Sección X", "plato-1")).rejects.toBeInstanceOf(
       ErrorValidacion,
     );
-    await expect(quitarPlatoDeSeccion(repositorio, "almuerzos", "../x")).rejects.toBeInstanceOf(
+    await expect(quitarPlatoDeSeccion(repositorio, "plato", "../x")).rejects.toBeInstanceOf(
       ErrorValidacion,
     );
     await expect(
-      cambiarDisponibilidad(repositorio, "almuerzos", "plato-1", "si"),
+      cambiarDisponibilidad(repositorio, "plato", "plato-1", "si"),
     ).rejects.toBeInstanceOf(ErrorValidacion);
     expect(repositorio.llamadas).toEqual([]);
   });

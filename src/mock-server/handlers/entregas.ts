@@ -2,11 +2,14 @@ import {
   crearErrorApi,
   esquemaAsignarRepartidorDto,
   esquemaConsultaMisEntregasDto,
+  esquemaConsultaPedidosAsignadosDto,
   esquemaConsultaRepartidoresDto,
   esquemaId,
   type EntregaResueltaDto,
   type MisEntregasDto,
+  type PedidoAsignadoDto,
   type PedidoListoDto,
+  type PedidosAsignadosDto,
   type RepartidorDto,
 } from "@/api";
 import { leerDb, type PedidoDb } from "../db";
@@ -35,6 +38,28 @@ function aResuelta(pedido: PedidoDb): EntregaResueltaDto {
   };
 }
 
+function ultimoCambio(pedido: PedidoDb, estado: PedidoDb["estado"]): string | null {
+  const cambios = pedido.historialEstados.filter((cambio) => cambio.estado === estado);
+  return cambios.at(-1)?.en ?? null;
+}
+
+function aPedidoAsignado(pedido: PedidoDb): PedidoAsignadoDto | null {
+  if (!pedido.repartidor) return null;
+  if (pedido.estado !== "en_camino" && pedido.estado !== "entregado") return null;
+  return {
+    id: pedido.id,
+    codigo: pedido.codigo,
+    franja: pedido.franja,
+    cliente: pedido.cliente.nombre,
+    plato: pedido.plato.nombre,
+    direccion: pedido.direccion,
+    repartidor: { ...pedido.repartidor },
+    estado: pedido.estado,
+    asignadoEn: ultimoCambio(pedido, "en_camino") ?? pedido.creadoEn,
+    entregadoEn: pedido.estado === "entregado" ? ultimoCambio(pedido, "entregado") : null,
+  };
+}
+
 export const handlerEntregas = {
   listos(): PedidoListoDto[] {
     const db = leerDb();
@@ -54,6 +79,42 @@ export const handlerEntregas = {
         referencia: pedido.referencia,
         nota: pedido.nota,
       }));
+  },
+
+  asignados(entrada: unknown): PedidosAsignadosDto {
+    const db = leerDb();
+    exigirRol(db, ROL_ADMINISTRADOR);
+    const consulta = validarEntrada(esquemaConsultaPedidosAsignadosDto, entrada ?? {});
+    const dia = diaDe(consulta.dia);
+    const delDia = db.pedidos
+      .filter((pedido) => pedido.dia === dia)
+      .flatMap((pedido) => {
+        const asignado = aPedidoAsignado(pedido);
+        return asignado ? [asignado] : [];
+      });
+    const repartidores = db.usuariosEquipo
+      .filter((usuario) => usuario.rol === "repartidor")
+      .filter((usuario) => usuario.activo || delDia.some((p) => p.repartidor.id === usuario.id))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
+      .map(({ id, nombre }) => {
+        const propios = delDia.filter((pedido) => pedido.repartidor.id === id);
+        return {
+          id,
+          nombre,
+          enCamino: propios.filter((pedido) => pedido.estado === "en_camino").length,
+          entregados: propios.filter((pedido) => pedido.estado === "entregado").length,
+        };
+      });
+    const pedidos = delDia
+      .filter((pedido) => !consulta.repartidorId || pedido.repartidor.id === consulta.repartidorId)
+      .sort((a, b) => b.asignadoEn.localeCompare(a.asignadoEn));
+    return {
+      dia,
+      enCamino: pedidos.filter((pedido) => pedido.estado === "en_camino").length,
+      entregados: pedidos.filter((pedido) => pedido.estado === "entregado").length,
+      repartidores,
+      pedidos,
+    };
   },
 
   repartidores(entrada: unknown): RepartidorDto[] {
