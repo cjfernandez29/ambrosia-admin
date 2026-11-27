@@ -12,7 +12,7 @@ export function crearRepositorioMisEntregasMock(
   return {
     async obtener(pagina) {
       await esperar(retrasoMs);
-      // TODO: GET /admin/mis-entregas?dia=&pagina=&tamano= (BACKEND.md §12).
+      // TODO: GET /admin/mis-entregas?dia=&pagina=&tamano= (specs-backend/admin/BACKEND.md §12).
       return conErroresDeDominio(() =>
         aMisEntregas(
           servidorMock.entregas.misEntregas({ pagina, tamano: TAMANO_PAGINA_MIS_ENTREGAS }),
@@ -21,7 +21,7 @@ export function crearRepositorioMisEntregasMock(
     },
     async marcarEntregado(pedidoId) {
       await esperar(retrasoMs);
-      // TODO: POST /admin/mis-entregas/{id}/entregado (BACKEND.md §12).
+      // TODO: POST /admin/mis-entregas/{id}/entregado (specs-backend/admin/BACKEND.md §12).
       return conErroresDeDominio(() =>
         aEntregaResuelta(servidorMock.entregas.marcarEntregado(pedidoId)),
       );

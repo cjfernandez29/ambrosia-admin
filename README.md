@@ -4,9 +4,8 @@ Web de administración de **Ambrosía**: pedidos, pagos y cocina en un solo luga
 
 - Arquitectura, roles y reglas: [`CEREBRO.md`](CEREBRO.md)
 - Reglas para el asistente de IA: [`CLAUDE.md`](CLAUDE.md)
-- Entregas (una por spec): [`specs/`](specs)
-- Lo que debe ofrecer el backend, endpoint por endpoint: [`BACKEND.md`](BACKEND.md)
-- Contrato tipado con el backend: [`src/api/README.md`](src/api/README.md)
+- Lo que debe ofrecer el backend, endpoint por endpoint: [`specs-backend/admin/BACKEND.md`](specs-backend/admin/BACKEND.md)
+- Contrato tipado con el backend: [`specs-backend/admin/contrato-api.md`](specs-backend/admin/contrato-api.md) · backend de la web de usuario: [`specs-backend/frontend/`](specs-backend/frontend)
 
 ## Requisitos
 
@@ -81,7 +80,7 @@ src/
 └─ styles/         tema MUI (tokens, componentes, tema claro)
 ```
 
-Cambiar a backend real = escribir los adaptadores `http/` de cada módulo (mismo mapeador) y poner `NEXT_PUBLIC_USAR_MOCKS=false` (SPEC 20). Cada punto donde irá una API lleva un `// TODO:` con el endpoint de `BACKEND.md`.
+Cambiar a backend real = escribir los adaptadores `http/` de cada módulo (mismo mapeador) y poner `NEXT_PUBLIC_USAR_MOCKS=false` (SPEC 20). Cada punto donde irá una API lleva un `// TODO:` con el endpoint de `specs-backend/admin/BACKEND.md`.
 
 ## Comentarios en el código
 
@@ -109,7 +108,6 @@ pnpm audit
 - **Celular real**: `pnpm dev` y abrir `http://<IP-de-tu-PC>:3005` desde un celular en la misma red. La IP debe estar en `allowedDevOrigins` de `next.config.ts`.
 - **Cabeceras e imágenes**: en Network, `/images/logo/*` debe traer `Cache-Control: public, max-age=86400, stale-while-revalidate=604800` y las imágenes de `next/image` se sirven como `image/avif`.
 - **Tamaño de los chunks**: `pnpm analizar` abre el reporte del bundle; compara antes y después de cada cambio grande.
-- Los resultados se anotan en `specs/25-rendimiento.md` §13.
 
 ## Seguridad en resumen
 

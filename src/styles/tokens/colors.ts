@@ -88,5 +88,3 @@ export const coloresBloqueEtapa = {
 } as const;
 
 export type TonoEtapa = keyof typeof coloresEtapaPedido;
-
-export type Colores = typeof colores;

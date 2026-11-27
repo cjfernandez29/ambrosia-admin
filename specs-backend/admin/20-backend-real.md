@@ -1,6 +1,6 @@
 # SPEC 20 · Conexión con el backend real
 
-> Estado: **pendiente** (espera el backend) · Depende de: 19 + backend publicado · Guía: `specs/00-guia-specs.md` · Cerebro: §8 "Fase backend"
+> Estado: **pendiente** (espera el backend) · Depende de: 19 + backend publicado · Guía: `00-guia-specs.md` · Cerebro: `ambrosia-admin/CEREBRO.md` §8 "Fase backend"
 
 ## 1 · Objetivo
 

@@ -18,7 +18,7 @@ import { handlerUsuarios } from "./handlers/usuarios";
 import { ESCENARIOS } from "./scenarios";
 import { validarEntrada } from "./utils";
 
-// TODO: borrar src/mock-server/ cuando los adaptadores http/ hablen con el backend real (BACKEND.md, SPEC 20).
+// TODO: borrar src/mock-server/ cuando los adaptadores http/ hablen con el backend real (specs-backend/admin/BACKEND.md, SPEC 20).
 export const servidorMock = {
   sesion: handlerSesion,
   configuracion: handlerConfiguracion,

@@ -3,7 +3,7 @@ export interface EntradaMenuSemilla {
   activo: boolean;
 }
 
-// TODO: reemplazar por GET /admin/menu-del-dia del backend (BACKEND.md §6); el menú real lo arma la nutricionista cada día.
+// TODO: reemplazar por GET /admin/menu-del-dia del backend (specs-backend/admin/BACKEND.md §6); el menú real lo arma la nutricionista cada día.
 export const MENU_DEL_DIA_DEMO: Readonly<Record<string, EntradaMenuSemilla[]>> = Object.freeze({
   plato: [
     { platoId: "plato-seco-de-pollo", activo: true },

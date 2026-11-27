@@ -11,12 +11,12 @@ export function crearRepositorioDashboardMock(
   return {
     async resumen() {
       await esperar(retrasoMs);
-      // TODO: GET /admin/dashboard?dia= (BACKEND.md §13).
+      // TODO: GET /admin/dashboard?dia= (specs-backend/admin/BACKEND.md §13).
       return conErroresDeDominio(() => aResumenDia(servidorMock.dashboard.resumen({})));
     },
     async contadores() {
       await esperar(retrasoMs);
-      // TODO: GET /admin/contadores (BACKEND.md §13).
+      // TODO: GET /admin/contadores (specs-backend/admin/BACKEND.md §13).
       return conErroresDeDominio(() => aContadores(servidorMock.dashboard.contadores()));
     },
   };

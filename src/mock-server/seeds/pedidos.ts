@@ -52,7 +52,7 @@ const NOMBRES_METODO: Record<Metodo, string> = {
   transferencia: "Transferencia",
 };
 
-// TODO: reemplazar por la captura de pago real (URL firmada del backend, BACKEND.md §9).
+// TODO: reemplazar por la captura de pago real (URL firmada del backend, specs-backend/admin/BACKEND.md §9).
 export function crearCapturaDemo(metodo: Metodo, montoCentimos: number): string {
   const monto = `S/ ${(montoCentimos / 100).toFixed(2)}`;
   const svg =
@@ -377,7 +377,7 @@ const ESBOZOS: readonly Esbozo[] = [
   },
 ];
 
-// TODO: reemplazar por GET /admin/pedidos del backend (BACKEND.md §8); estos pedidos los crea la web del cliente.
+// TODO: reemplazar por GET /admin/pedidos del backend (specs-backend/admin/BACKEND.md §8); estos pedidos los crea la web del cliente.
 export function crearPedidosDemo(dia: string): PedidoSemilla[] {
   return ESBOZOS.map((esbozo) => construir(dia, esbozo));
 }

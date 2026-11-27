@@ -5,8 +5,8 @@ import { familias } from "../tokens/typography";
 
 export const aviso: Components<Theme>["MuiSnackbar"] = {
   defaultProps: {
-    anchorOrigin: { vertical: "bottom", horizontal: "center" },
-    autoHideDuration: 2400,
+    anchorOrigin: { vertical: "top", horizontal: "right" },
+    autoHideDuration: 3000,
   },
 };
 

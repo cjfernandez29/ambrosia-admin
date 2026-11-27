@@ -1,7 +1,7 @@
 # SPEC 00 · Guía común de las specs
 
 > Se aplica a TODAS las specs. Cada spec solo describe lo propio y remite aquí para lo común.
-> Fuente de verdad: `CEREBRO.md`. Si una spec contradice el cerebro, gana el cerebro y se corrige la spec.
+> Fuente de verdad: `ambrosia-admin/CEREBRO.md`. Si una spec contradice el cerebro, gana el cerebro y se corrige la spec.
 
 ## 1 · Plantilla de una spec
 

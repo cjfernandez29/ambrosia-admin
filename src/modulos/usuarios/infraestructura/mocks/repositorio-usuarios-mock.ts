@@ -12,7 +12,7 @@ export function crearRepositorioUsuariosMock(
   return {
     async listar(filtro) {
       await esperar(retrasoMs);
-      // TODO: GET /admin/usuarios?pagina=&tamano=&q= (BACKEND.md §2).
+      // TODO: GET /admin/usuarios?pagina=&tamano=&q= (specs-backend/admin/BACKEND.md §2).
       return conErroresDeDominio(() =>
         aPaginaUsuarios(
           servidorMock.usuarios.listar({
@@ -25,17 +25,17 @@ export function crearRepositorioUsuariosMock(
     },
     async crear(datos) {
       await esperar(retrasoMs);
-      // TODO: POST /admin/usuarios (BACKEND.md §2).
+      // TODO: POST /admin/usuarios (specs-backend/admin/BACKEND.md §2).
       return conErroresDeDominio(() => aUsuarioEquipo(servidorMock.usuarios.crear(datos)));
     },
     async editar(id, cambios) {
       await esperar(retrasoMs);
-      // TODO: PUT /admin/usuarios/{id} (BACKEND.md §2).
+      // TODO: PUT /admin/usuarios/{id} (specs-backend/admin/BACKEND.md §2).
       return conErroresDeDominio(() => aUsuarioEquipo(servidorMock.usuarios.editar(id, cambios)));
     },
     async cambiarEstado(id, activo) {
       await esperar(retrasoMs);
-      // TODO: PATCH /admin/usuarios/{id}/estado { activo } (BACKEND.md §2).
+      // TODO: PATCH /admin/usuarios/{id}/estado { activo } (specs-backend/admin/BACKEND.md §2).
       return conErroresDeDominio(() =>
         aUsuarioEquipo(servidorMock.usuarios.cambiarEstado(id, { activo })),
       );

@@ -99,18 +99,5 @@ export const textosPedidos = {
     },
     total: "Total",
     historial: "Historial de estados",
-    cambiarEstado: "Cambiar estado",
-    pasarA: (estado: string) => `Pasar a ${estado}`,
-    sinTransiciones: {
-      pago_por_confirmar: "Confirma el pago en Pagos por confirmar para que el pedido avance.",
-      pago_rechazado: "El pago fue rechazado: el cliente debe reenviar la captura.",
-      en_cocina: "Cocina está preparando este pedido.",
-      listo_para_entregar: "Cocina terminó este pedido. Asigna un repartidor en Asignar entregas.",
-      entregado: "Este pedido ya fue entregado.",
-      por_preparar: "Cocina todavía no empieza este pedido.",
-      en_camino: "El repartidor lo marca como entregado.",
-    },
-    avisoCambio: (codigo: string, estado: string) => `Pedido ${codigo} · ${estado}`,
-    errorCambio: "No pudimos cambiar el estado del pedido. Inténtalo de nuevo.",
   },
 } as const;

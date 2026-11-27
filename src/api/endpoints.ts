@@ -1,6 +1,6 @@
 export const PREFIJO_ADMIN = "/admin";
 
-// TODO: confirmar con el equipo de backend cada ruta que agreguen las specs (BACKEND.md, SPEC 20).
+// TODO: confirmar con el equipo de backend cada ruta que agreguen las specs (specs-backend/admin/BACKEND.md, SPEC 20).
 export const ENDPOINTS = {
   sesion: {
     iniciar: { metodo: "POST", ruta: `${PREFIJO_ADMIN}/sesion` },

@@ -114,7 +114,13 @@ describe("PantallaPlatos", () => {
     const codigo = within(ventana).getByLabelText(formulario.codigo);
     await waitFor(() => expect(codigo).toHaveValue("PLA014"));
     expect(codigo).toHaveAttribute("readonly");
-    expect(within(ventana).getByText(formulario.notaPrecio("g"))).toBeInTheDocument();
+    expect(within(ventana).getByLabelText(formulario.porcion)).toHaveValue("100");
+    expect(within(ventana).getByText(formulario.notaPrecioPorcion(100, "g"))).toBeInTheDocument();
+    for (const etiqueta of [formulario.proteina, formulario.carbohidratos, formulario.grasa]) {
+      expect(within(ventana).getByLabelText(formulario.kcalDe(etiqueta))).toHaveAttribute(
+        "readonly",
+      );
+    }
     await usuario.type(within(ventana).getByLabelText(formulario.nombre), "Tallarín verde");
     const proteina = within(ventana).getByLabelText(formulario.gramosDe(formulario.proteina));
     await usuario.clear(proteina);
@@ -140,7 +146,12 @@ describe("PantallaPlatos", () => {
       expect(useAvisos.getState().actual?.texto).toBe(textos.aviso.creado("Tallarín verde")),
     );
     const creado = servidorMock.platos.listar({ q: "tallarin" }).items[0];
-    expect(creado).toMatchObject({ codigo: "PLA014", precioCentimos: 550, cantidadBase: 100 });
+    expect(creado).toMatchObject({
+      codigo: "PLA014",
+      precioCentimos: 550,
+      cantidadBase: 100,
+      porcionFija: 100,
+    });
     expect(creado?.totales.kcal).toBe(85);
   });
 
@@ -152,7 +163,7 @@ describe("PantallaPlatos", () => {
     const ventana = await screen.findByRole("dialog", { name: formulario.tituloCrear });
     await usuario.click(within(ventana).getByRole("combobox", { name: formulario.categoria }));
     await usuario.click(await screen.findByRole("option", { name: "Bebidas" }));
-    expect(within(ventana).getByText(formulario.notaPrecio("ml"))).toBeInTheDocument();
+    expect(within(ventana).getByText(formulario.notaPrecioPorcion(100, "ml"))).toBeInTheDocument();
   });
 
   it("no guarda sin nombre ni con macros que suman más de 100", async () => {
@@ -184,6 +195,7 @@ describe("PantallaPlatos", () => {
     await usuario.click(screen.getByRole("button", { name: textos.editarPlato("Seco de pollo") }));
     const ventana = await screen.findByRole("dialog", { name: formulario.tituloEditar });
     expect(within(ventana).getByLabelText(formulario.codigo)).toHaveValue("PLA001");
+    expect(within(ventana).getByLabelText(formulario.porcion)).toHaveValue("100");
     expect(within(ventana).getByText(formulario.totalKcal(138))).toBeInTheDocument();
     const proteina = within(ventana).getByLabelText(formulario.gramosDe(formulario.proteina));
     await usuario.clear(proteina);

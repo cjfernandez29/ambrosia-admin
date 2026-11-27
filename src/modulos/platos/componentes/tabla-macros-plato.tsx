@@ -101,8 +101,11 @@ export function TablaMacrosPlato({ register, errores, totales }: Props) {
               value={String(totales[fila.kcal])}
               size="small"
               slotProps={{
-                htmlInput: { readOnly: true, "aria-readonly": true },
-                input: { endAdornment: <Sufijo texto={textos.sufijoKcal} /> },
+                htmlInput: { readOnly: true, "aria-readonly": true, tabIndex: -1 },
+                input: {
+                  sx: { bgcolor: colores.suave },
+                  endAdornment: <Sufijo texto={textos.sufijoKcal} />,
+                },
                 inputLabel: { shrink: true },
               }}
             />

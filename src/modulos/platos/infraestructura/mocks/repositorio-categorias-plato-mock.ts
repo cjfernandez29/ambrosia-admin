@@ -11,24 +11,24 @@ export function crearRepositorioCategoriasPlatoMock(
   return {
     async listar() {
       await esperar(retrasoMs);
-      // TODO: GET /admin/categorias-plato (BACKEND.md §5).
+      // TODO: GET /admin/categorias-plato (specs-backend/admin/BACKEND.md §5).
       return conErroresDeDominio(() => aCategoriasPlato(servidorMock.categoriasPlato.listar()));
     },
     async crear(datos) {
       await esperar(retrasoMs);
-      // TODO: POST /admin/categorias-plato (BACKEND.md §5).
+      // TODO: POST /admin/categorias-plato (specs-backend/admin/BACKEND.md §5).
       return conErroresDeDominio(() => aCategoriaPlato(servidorMock.categoriasPlato.crear(datos)));
     },
     async editar(id, datos) {
       await esperar(retrasoMs);
-      // TODO: PUT /admin/categorias-plato/{id} (BACKEND.md §5).
+      // TODO: PUT /admin/categorias-plato/{id} (specs-backend/admin/BACKEND.md §5).
       return conErroresDeDominio(() =>
         aCategoriaPlato(servidorMock.categoriasPlato.editar(id, datos)),
       );
     },
     async eliminar(id) {
       await esperar(retrasoMs);
-      // TODO: DELETE /admin/categorias-plato/{id} (BACKEND.md §5).
+      // TODO: DELETE /admin/categorias-plato/{id} (specs-backend/admin/BACKEND.md §5).
       conErroresDeDominio(() => servidorMock.categoriasPlato.eliminar(id));
     },
   };

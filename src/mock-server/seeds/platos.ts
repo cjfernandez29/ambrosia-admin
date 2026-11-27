@@ -27,7 +27,7 @@ function plato(
   };
 }
 
-// TODO: reemplazar por GET /admin/platos del backend (BACKEND.md §5); el catálogo real lo mantiene la nutricionista.
+// TODO: reemplazar por GET /admin/platos del backend (specs-backend/admin/BACKEND.md §5); el catálogo real lo mantiene la nutricionista.
 export const PLATOS_DEMO: readonly PlatoSemilla[] = Object.freeze([
   {
     id: "plato-seco-de-pollo",

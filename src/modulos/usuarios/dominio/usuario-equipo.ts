@@ -61,7 +61,3 @@ export const esquemaActivo = z.boolean();
 
 export type NuevoUsuario = z.infer<typeof esquemaNuevoUsuario>;
 export type CambiosUsuario = z.infer<typeof esquemaCambiosUsuario>;
-
-export function contarAdministradoresActivos(usuarios: readonly UsuarioEquipo[]): number {
-  return usuarios.filter((usuario) => usuario.rol === "administrador" && usuario.activo).length;
-}

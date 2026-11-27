@@ -46,7 +46,7 @@ function cliente(base: Base, indice: number, pedidos: number, comentarios: numbe
   };
 }
 
-// TODO: reemplazar por GET /admin/clientes del backend (BACKEND.md §7); los datos salen del perfil, el plan y el control de la web del cliente.
+// TODO: reemplazar por GET /admin/clientes del backend (specs-backend/admin/BACKEND.md §7); los datos salen del perfil, el plan y el control de la web del cliente.
 export const CLIENTES_DEMO: readonly ClienteSemilla[] = Object.freeze([
   cliente(
     {

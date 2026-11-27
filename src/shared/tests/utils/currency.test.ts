@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   centimosASoles,
   formatearPrecio,
-  PRECIO_NO_DISPONIBLE,
   solesACentimos,
 } from "@/shared/utils/currency";
 
@@ -19,10 +18,6 @@ describe("formatearPrecio", () => {
     expect(() => formatearPrecio(17.9)).toThrow();
     expect(() => formatearPrecio(-100)).toThrow();
     expect(() => formatearPrecio(Number.NaN)).toThrow();
-  });
-
-  it("tiene el texto de precio no disponible del menú bloqueado", () => {
-    expect(PRECIO_NO_DISPONIBLE).toBe("S/ —");
   });
 });
 

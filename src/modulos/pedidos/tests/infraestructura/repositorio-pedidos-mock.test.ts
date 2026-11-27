@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { reiniciarServidorMock, servidorMock } from "@/mock-server";
 import {
   ErrorAplicacion,
-  ErrorConflicto,
   ErrorNoEncontrado,
   ErrorSinPermiso,
 } from "@/shared/infraestructura/errors";
@@ -38,14 +37,8 @@ describe("repositorio de pedidos (mock)", () => {
     expect((await repositorio.contadoresPorEtapa()).total).toBe(14);
   });
 
-  it("cambia el estado y traduce los errores", async () => {
+  it("traduce los errores", async () => {
     const repositorio = crearRepositorioPedidosMock(0);
-    expect((await repositorio.cambiarEstado("pedido-am-0419", "en_cocina")).estado).toBe(
-      "en_cocina",
-    );
-    await expect(repositorio.cambiarEstado("pedido-am-0419", "entregado")).rejects.toBeInstanceOf(
-      ErrorConflicto,
-    );
     await expect(repositorio.obtener("no-existe")).rejects.toBeInstanceOf(ErrorNoEncontrado);
     ingresarComo("cocinero@ambrosia.com");
     await expect(repositorio.listar({ estado: "todos", q: "", pagina: 1 })).rejects.toBeInstanceOf(

@@ -10,6 +10,9 @@ export const textosComponentes = {
   ventana: {
     cerrar: "Cerrar",
   },
+  aviso: {
+    cerrar: "Cerrar aviso",
+  },
   cargando: {
     etiqueta: "Cargando",
   },

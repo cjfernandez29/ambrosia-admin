@@ -11,22 +11,22 @@ export function crearRepositorioCocinaMock(
   return {
     async pedidos() {
       await esperar(retrasoMs);
-      // TODO: GET /admin/cocina/pedidos?franja= (BACKEND.md §10).
+      // TODO: GET /admin/cocina/pedidos?franja= (specs-backend/admin/BACKEND.md §10).
       return conErroresDeDominio(() => aPedidosCocina(servidorMock.cocina.pedidos({})));
     },
     async empezar(id) {
       await esperar(retrasoMs);
-      // TODO: POST /admin/cocina/pedidos/{id}/empezar (BACKEND.md §10).
+      // TODO: POST /admin/cocina/pedidos/{id}/empezar (specs-backend/admin/BACKEND.md §10).
       return conErroresDeDominio(() => aPedidoCocina(servidorMock.cocina.empezar(id)));
     },
     async marcarListo(id) {
       await esperar(retrasoMs);
-      // TODO: POST /admin/cocina/pedidos/{id}/listo (BACKEND.md §10).
+      // TODO: POST /admin/cocina/pedidos/{id}/listo (specs-backend/admin/BACKEND.md §10).
       return conErroresDeDominio(() => aPedidoCocina(servidorMock.cocina.listo(id)));
     },
     async etiqueta(id) {
       await esperar(retrasoMs);
-      // TODO: GET /admin/cocina/pedidos/{id}/etiqueta (BACKEND.md §10).
+      // TODO: GET /admin/cocina/pedidos/{id}/etiqueta (specs-backend/admin/BACKEND.md §10).
       return conErroresDeDominio(() => aEtiqueta(servidorMock.cocina.etiqueta(id)));
     },
   };

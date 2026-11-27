@@ -4,8 +4,6 @@ import {
   aParametrosFiltro,
   analizarFiltrosPedidos,
   calcularEtapaPedido,
-  requiereAsignarRepartidor,
-  transicionesDisponibles,
   type EstadoPago,
   type EstadoPedido,
   type TipoEntrega,
@@ -39,40 +37,6 @@ describe("calcularEtapaPedido", () => {
 
   it("cada etapa es alcanzable", () => {
     expect(ETAPAS_PEDIDO).toHaveLength(7);
-  });
-});
-
-describe("transicionesDisponibles", () => {
-  it("no ofrece estados si el pago no está confirmado", () => {
-    expect(transicionesDisponibles(pedido("recibido", "por_confirmar"))).toEqual([]);
-    expect(transicionesDisponibles(pedido("recibido", "rechazado"))).toEqual([]);
-  });
-
-  it("recibido con pago confirmado pasa a en_cocina", () => {
-    expect(transicionesDisponibles(pedido("recibido", "confirmado"))).toEqual(["en_cocina"]);
-  });
-
-  it("el recojo sigue en_cocina → listo_para_recoger → entregado", () => {
-    expect(transicionesDisponibles(pedido("en_cocina", "confirmado", "recojo"))).toEqual([
-      "listo_para_recoger",
-    ]);
-    expect(transicionesDisponibles(pedido("listo_para_recoger", "confirmado", "recojo"))).toEqual([
-      "entregado",
-    ]);
-  });
-
-  it("el delivery no pasa a en_camino sin asignar repartidor", () => {
-    expect(transicionesDisponibles(pedido("en_cocina", "confirmado", "delivery"))).toEqual([]);
-    expect(transicionesDisponibles(pedido("en_camino", "confirmado"))).toEqual(["entregado"]);
-    expect(transicionesDisponibles(pedido("entregado", "confirmado"))).toEqual([]);
-  });
-
-  it("detecta cuándo hay que asignar repartidor", () => {
-    expect(requiereAsignarRepartidor(pedido("en_cocina", "confirmado", "delivery", "x"))).toBe(
-      true,
-    );
-    expect(requiereAsignarRepartidor(pedido("en_cocina", "confirmado", "delivery"))).toBe(false);
-    expect(requiereAsignarRepartidor(pedido("en_cocina", "confirmado", "recojo", "x"))).toBe(false);
   });
 });
 

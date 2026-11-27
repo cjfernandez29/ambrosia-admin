@@ -15,7 +15,7 @@ export function crearRepositorioPagosMock(retrasoMs: number = env.retrasoMockMs)
   return {
     async pendientes(pagina) {
       await esperar(retrasoMs);
-      // TODO: GET /admin/pagos/pendientes?pagina=&tamano= (BACKEND.md §9).
+      // TODO: GET /admin/pagos/pendientes?pagina=&tamano= (specs-backend/admin/BACKEND.md §9).
       return conErroresDeDominio(() =>
         aPaginaPendientes(
           servidorMock.pagos.pendientes({ pagina, tamano: TAMANO_PAGINA_PENDIENTES }),
@@ -24,24 +24,24 @@ export function crearRepositorioPagosMock(retrasoMs: number = env.retrasoMockMs)
     },
     async captura(pedidoId) {
       await esperar(retrasoMs);
-      // TODO: GET /admin/pagos/{pedidoId}/captura (BACKEND.md §9).
+      // TODO: GET /admin/pagos/{pedidoId}/captura (specs-backend/admin/BACKEND.md §9).
       return conErroresDeDominio(() => aCapturaPago(servidorMock.pagos.captura(pedidoId)));
     },
     async confirmar(pedidoId) {
       await esperar(retrasoMs);
-      // TODO: POST /admin/pagos/{pedidoId}/confirmar (BACKEND.md §9).
+      // TODO: POST /admin/pagos/{pedidoId}/confirmar (specs-backend/admin/BACKEND.md §9).
       return conErroresDeDominio(() => aPagoResuelto(servidorMock.pagos.confirmar(pedidoId)));
     },
     async rechazar(pedidoId, motivo) {
       await esperar(retrasoMs);
-      // TODO: POST /admin/pagos/{pedidoId}/rechazar { motivo? } (BACKEND.md §9).
+      // TODO: POST /admin/pagos/{pedidoId}/rechazar { motivo? } (specs-backend/admin/BACKEND.md §9).
       return conErroresDeDominio(() =>
         aPagoResuelto(servidorMock.pagos.rechazar(pedidoId, { motivo })),
       );
     },
     async confirmados(filtro) {
       await esperar(retrasoMs);
-      // TODO: GET /admin/pagos/confirmados?dia=&pagina=&tamano= (BACKEND.md §9).
+      // TODO: GET /admin/pagos/confirmados?dia=&pagina=&tamano= (specs-backend/admin/BACKEND.md §9).
       return conErroresDeDominio(() =>
         aPaginaConfirmados(
           servidorMock.pagos.confirmados({

@@ -10,7 +10,7 @@ export function crearRepositorioCuentaMock(
   return {
     async cambiarContrasena(cambio) {
       await esperar(retrasoMs);
-      // TODO: PUT /admin/me/contrasena { contrasenaActual, contrasenaNueva } (BACKEND.md §14).
+      // TODO: PUT /admin/me/contrasena { contrasenaActual, contrasenaNueva } (specs-backend/admin/BACKEND.md §14).
       return conErroresDeDominio(() => servidorMock.cuenta.cambiarContrasena(cambio));
     },
   };

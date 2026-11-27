@@ -62,7 +62,7 @@ describe("temaClaro", () => {
   it("personaliza los componentes MUI clave", () => {
     expect(temaClaro.components?.MuiButton?.styleOverrides).toBeDefined();
     expect(temaClaro.components?.MuiChip?.styleOverrides).toBeDefined();
-    expect(temaClaro.components?.MuiSnackbar?.defaultProps?.autoHideDuration).toBe(2400);
+    expect(temaClaro.components?.MuiSnackbar?.defaultProps?.autoHideDuration).toBe(3000);
     for (const componente of [
       "MuiTableCell",
       "MuiTableRow",

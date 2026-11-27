@@ -1,15 +1,17 @@
 "use client";
 
 import Box from "@mui/material/Box";
+import IconButton from "@mui/material/IconButton";
 import Snackbar, { type SnackbarCloseReason } from "@mui/material/Snackbar";
 import SnackbarContent from "@mui/material/SnackbarContent";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import type { SyntheticEvent } from "react";
 import { colores, espacios } from "@/styles";
 import { useAvisos } from "../hooks/use-avisos";
+import { textosComponentes } from "./componentes.textos";
 import { Icono } from "./icono";
 
-export const DURACION_AVISO_MS = 2400;
+export const DURACION_AVISO_MS = 3000;
 
 export function AvisoBreve() {
   const actual = useAvisos((estado) => estado.actual);
@@ -26,10 +28,18 @@ export function AvisoBreve() {
       open={actual !== null}
       autoHideDuration={DURACION_AVISO_MS}
       onClose={alCerrar}
+      anchorOrigin={{ vertical: "top", horizontal: "right" }}
       sx={{
-        bottom: {
-          movil: `${espacios.alturas.barraInferior + 16}px`,
-          tablet: "24px",
+        top: {
+          movil: `${espacios.alturas.barraSuperiorAdminMovil + 8}px`,
+          tablet: `${espacios.alturas.barraSuperiorAdmin + 12}px`,
+        },
+        left: { movil: "8px", tablet: "auto" },
+        right: { movil: "8px", tablet: "24px" },
+        width: {
+          tablet: "50%",
+          escritorio: "25%",
+          escritorioAmplio: "20%",
         },
       }}
     >
@@ -55,6 +65,16 @@ export function AvisoBreve() {
             </Box>
             {actual?.texto}
           </Box>
+        }
+        action={
+          <IconButton
+            aria-label={textosComponentes.aviso.cerrar}
+            onClick={cerrar}
+            size="small"
+            sx={{ color: colores.blanco }}
+          >
+            <Icono icono={X} tamano={18} />
+          </IconButton>
         }
       />
     </Snackbar>

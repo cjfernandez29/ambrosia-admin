@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  contarAdministradoresActivos,
   esquemaCambiosUsuario,
   esquemaNuevoUsuario,
 } from "../../dominio/usuario-equipo";
@@ -43,14 +42,3 @@ describe("esquemaCambiosUsuario", () => {
   });
 });
 
-describe("contarAdministradoresActivos", () => {
-  it("cuenta solo administradores activos", () => {
-    expect(
-      contarAdministradoresActivos([
-        crearUsuarioDePrueba(),
-        crearUsuarioDePrueba({ id: "b", activo: false }),
-        crearUsuarioDePrueba({ id: "c", rol: "cocinero" }),
-      ]),
-    ).toBe(1);
-  });
-});

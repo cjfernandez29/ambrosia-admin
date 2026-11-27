@@ -56,10 +56,6 @@ export function crearRepositorioPedidosFake(
       if (!pedido) throw new Error("no existe");
       return pedido;
     },
-    async cambiarEstado(id, estado) {
-      fake.llamadas.push(`cambiar:${id}:${estado}`);
-      return crearPedidoDePrueba({ id, estado });
-    },
     async contadoresPorEtapa() {
       fake.llamadas.push("contadores");
       return { dia: "2026-11-21", total: pedidos.length, porEtapa: [] };

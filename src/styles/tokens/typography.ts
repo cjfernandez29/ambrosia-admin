@@ -155,5 +155,3 @@ export const variantesTipograficas = {
     textTransform: "none",
   },
 } satisfies Record<string, EstiloTipografico>;
-
-export type VarianteTipografica = keyof typeof variantesTipograficas;

@@ -9,7 +9,7 @@ export interface UsuarioEquipoSemilla {
   activo: boolean;
 }
 
-// TODO: reemplazar por GET /admin/usuarios y POST /admin/sesion del backend; la contraseña nunca viaja ni se guarda en el frontend (BACKEND.md §2 y §3, SPEC 20).
+// TODO: reemplazar por GET /admin/usuarios y POST /admin/sesion del backend; la contraseña nunca viaja ni se guarda en el frontend (specs-backend/admin/BACKEND.md §2 y §3, SPEC 20).
 export const USUARIOS_EQUIPO_DEMO: readonly UsuarioEquipoSemilla[] = Object.freeze([
   {
     id: "usuario-administrador",
@@ -53,7 +53,7 @@ export const USUARIOS_EQUIPO_DEMO: readonly UsuarioEquipoSemilla[] = Object.free
   },
 ]);
 
-// TODO: reemplazar por GET /admin/configuracion del backend (BACKEND.md §4); los montos de zonas y el horario son de ejemplo (pendientes P3 y P4).
+// TODO: reemplazar por GET /admin/configuracion del backend (specs-backend/admin/BACKEND.md §4); los montos de zonas y el horario son de ejemplo (pendientes P3 y P4).
 export const CONFIGURACION_DEMO: ConfiguracionDto = Object.freeze({
   pedidos: { horaInicio: "08:00", horaFin: "11:00", entregaInmediataMin: "35-45" },
   franjas: [

@@ -1,6 +1,6 @@
-# src/api — contrato con el backend
+# Contrato con el backend (`ambrosia-admin/src/api`)
 
-Aquí vive **todo lo que viaja entre el admin y el backend**: DTO con su esquema Zod, errores y la lista de endpoints. Solo importa `zod`. El servidor mock (`src/mock-server/`) y los futuros adaptadores `http/` cumplen este contrato; el detalle de reglas y permisos está en [`BACKEND.md`](../../BACKEND.md).
+Aquí vive **todo lo que viaja entre el admin y el backend**: DTO con su esquema Zod, errores y la lista de endpoints. Solo importa `zod`. El servidor mock (`src/mock-server/`) y los futuros adaptadores `http/` cumplen este contrato; el detalle de reglas y permisos está en [`BACKEND.md`](BACKEND.md).
 
 ## Convenciones
 
@@ -25,7 +25,7 @@ Aquí vive **todo lo que viaja entre el admin y el backend**: DTO con su esquema
 | `pagos-admin.contrato.ts`   | pagos por confirmar            | §9                      |
 | `cocina.contrato.ts`        | cocina y etiqueta              | §10                     |
 | `produccion.contrato.ts`    | producción del día             | §11                     |
-| `entregas.contrato.ts`      | asignar entregas y repartidor  | §12                     |
+| `entregas.contrato.ts`      | asignar entregas y repartidor  | §12 · §15               |
 | `dashboard.contrato.ts`     | dashboard y contadores         | §13                     |
 | `cuenta.contrato.ts`        | cambio de la propia contraseña | §14                     |
 | `endpoints.ts`              | método y ruta de cada endpoint | todas                   |

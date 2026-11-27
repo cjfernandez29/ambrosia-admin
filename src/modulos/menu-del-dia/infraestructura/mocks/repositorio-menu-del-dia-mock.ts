@@ -11,26 +11,26 @@ export function crearRepositorioMenuDelDiaMock(
   return {
     async obtener() {
       await esperar(retrasoMs);
-      // TODO: GET /admin/menu-del-dia?dia= (BACKEND.md §6).
+      // TODO: GET /admin/menu-del-dia?dia= (specs-backend/admin/BACKEND.md §6).
       return conErroresDeDominio(() => aMenuDelDia(servidorMock.menuDelDia.obtener({})));
     },
     async agregarPlato(seccion, platoId) {
       await esperar(retrasoMs);
-      // TODO: POST /admin/menu-del-dia/{seccion}/platos { platoId } (BACKEND.md §6).
+      // TODO: POST /admin/menu-del-dia/{seccion}/platos { platoId } (specs-backend/admin/BACKEND.md §6).
       return conErroresDeDominio(() =>
         aMenuDelDia(servidorMock.menuDelDia.agregarPlato(seccion, { platoId })),
       );
     },
     async quitarPlato(seccion, platoId) {
       await esperar(retrasoMs);
-      // TODO: DELETE /admin/menu-del-dia/{seccion}/platos/{platoId} (BACKEND.md §6).
+      // TODO: DELETE /admin/menu-del-dia/{seccion}/platos/{platoId} (specs-backend/admin/BACKEND.md §6).
       return conErroresDeDominio(() =>
         aMenuDelDia(servidorMock.menuDelDia.quitarPlato(seccion, platoId)),
       );
     },
     async cambiarDisponibilidad(seccion, platoId, activo) {
       await esperar(retrasoMs);
-      // TODO: PATCH /admin/menu-del-dia/{seccion}/platos/{platoId} { activo } (BACKEND.md §6).
+      // TODO: PATCH /admin/menu-del-dia/{seccion}/platos/{platoId} { activo } (specs-backend/admin/BACKEND.md §6).
       return conErroresDeDominio(() =>
         aMenuDelDia(servidorMock.menuDelDia.cambiarDisponibilidad(seccion, platoId, { activo })),
       );

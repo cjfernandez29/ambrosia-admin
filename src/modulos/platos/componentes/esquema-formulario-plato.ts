@@ -90,7 +90,7 @@ export const VALORES_PLATO_NUEVO: ValoresFormularioPlato = {
   carbohidratos: "0",
   grasa: "0",
   precio: "",
-  porcion: "",
+  porcion: "100",
 };
 
 export function aValoresFormulario(plato: PlatoCatalogo): ValoresFormularioPlato {
@@ -102,7 +102,7 @@ export function aValoresFormulario(plato: PlatoCatalogo): ValoresFormularioPlato
     carbohidratos: String(plato.totales.carbohidratosG),
     grasa: String(plato.totales.grasaG),
     precio: centimosASoles(plato.precioCentimos),
-    porcion: plato.porcionFija === null ? "" : String(plato.porcionFija),
+    porcion: String(plato.porcionFija ?? CANTIDAD_BASE),
   };
 }
 

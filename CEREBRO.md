@@ -7,13 +7,13 @@
 >
 > **v1.4 (26-nov-2026):** SPEC 25 · Rendimiento. Se aprueban `babel-plugin-react-compiler` y `@next/bundle-analyzer` (devDependencies, §1); listas paginadas sin capturas, actualizaciones optimistas, esqueletos, navegación con CSS y medición de Web Vitals (§12.4). Puerto corregido a 3005.
 >
-> **v1.3 (21-nov-2026):** SPEC 06–19 implementadas. Decisiones técnicas en §12.3 (pedidos como núcleo, etapa calculada, vista previa de platos, contadores bajo `["pedidos"]`, `usuarios` depende de `autenticacion`).
+> **v1.3 (21-nov-2026):** SPEC 06–19 implementadas. Decisiones técnicas en §12.3 (pedidos como núcleo, etapa calculada, contadores bajo `["pedidos"]`, `usuarios` depende de `autenticacion`).
 >
 > **v1.2 (21-nov-2026):** SPEC 03–05 implementadas. Decisiones técnicas en §12.2: la base del mock no guarda contraseñas, solo el 401 `NO_AUTENTICADO` cierra la sesión, el menú y las páginas derivan los roles de `PERMISOS_POR_ROL`.
 >
 > **v1.1 (21-nov-2026):** código `AM-NNNN` y estados de la web del cliente; el pago tiene estado propio y el admin muestra una etapa calculada (§12.1). Decisiones 17–20.
 >
-> **v1.0 (21-nov-2026):** proyecto creado a partir de `ambrosia-frontend`. 3 roles (uno por usuario), ingreso con correo y contraseña, 4 tamaños de pantalla (se agrega 2xl = 1536 px), mismo backend que la web del cliente, `BACKEND.md` como documento vivo para construir el backend.
+> **v1.0 (21-nov-2026):** proyecto creado a partir de `ambrosia-frontend`. 3 roles (uno por usuario), ingreso con correo y contraseña, 4 tamaños de pantalla (se agrega 2xl = 1536 px), mismo backend que la web del cliente, `specs-backend/admin/BACKEND.md` como documento vivo para construir el backend.
 
 ---
 
@@ -102,7 +102,7 @@ componentes ──▶ aplicacion ──▶ dominio ◀── infraestructura
 - `src/mock-server/`: **backend simulado** en el navegador: `db.ts` (memoria + `localStorage` `ambrosia-admin:servidor-mock:v1`, validado con Zod), `seed.ts`, `scenarios.ts`, `handlers/` (uno por recurso), `reglas/` (estados del pedido, permisos por rol, bloqueo por intentos), `calculos/` (porción en gramos, totales de producción).
 - El servidor mock **se comporta como el backend**: valida entrada, revisa la sesión y el rol en cada llamada (401 / 403), responde copias y lanza `ErrorApi` con el estado HTTP real.
 - El mock del admin **no comparte datos** con el mock de `ambrosia-frontend` (son orígenes distintos en el navegador). Tiene su propia semilla de clientes, platos y pedidos; el backend real los unirá.
-- **Cada adaptador mock y cada dato de semilla que vendrá de la base de datos lleva `// TODO:`** con el endpoint de `BACKEND.md`.
+- **Cada adaptador mock y cada dato de semilla que vendrá de la base de datos lleva `// TODO:`** con el endpoint de `specs-backend/admin/BACKEND.md`.
 - `src/mock-server/seed.ts` ya tiene los **usuarios del equipo** (§12, decisión 2). La SPEC 03 lo integra al resto del servidor mock.
 
 ### SOLID aplicado
@@ -118,9 +118,8 @@ ambrosia-admin/
 ├─ CEREBRO.md                      # este documento
 ├─ CLAUDE.md                       # reglas para el asistente de IA
 ├─ AGENTS.md                       # reglas de Next.js para agentes (lo regenera next dev)
-├─ BACKEND.md                      # DOCUMENTO VIVO: lo que el backend debe ofrecer, spec a spec
+├─ specs-backend/                  # DOCUMENTO VIVO: backend de las dos webs (admin/BACKEND.md, frontend/) y guías de specs
 ├─ README.md
-├─ specs/                          # 00-guia-specs.md + una spec por entrega
 ├─ public/images/logo/             # logo-completo.png, logo-texto.png
 ├─ src/
 │  ├─ app/
@@ -280,9 +279,9 @@ Los cortes del diseño (1120, 960, 860 px de contenedor) se traducen a los punto
 
 ---
 
-## 11 · Hoja de ruta (cada punto es su propia spec en `specs/`)
+## 11 · Hoja de ruta (una spec por entrega)
 
-Reglas comunes: `specs/00-guia-specs.md`. Al cerrar cada spec se actualiza `BACKEND.md`.
+Reglas comunes: `specs-backend/admin/00-guia-specs.md`. Al cerrar cada spec se actualiza `specs-backend/admin/BACKEND.md`. Las specs implementadas se retiraron del repositorio.
 
 | Spec                                      | Entrega                                                                                                               | Depende de   |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------ |
@@ -292,7 +291,7 @@ Reglas comunes: `specs/00-guia-specs.md`. Al cerrar cada spec se actualiza `BACK
 | 04 · Autenticación e ingreso ✅           | `/ingresar` correo + contraseña, bloqueo por intentos, sesión, `RequiereSesion` / `RequiereInvitado` / `RequiereRol`  | 02, 03       |
 | 05 · Navegación y estructura ✅           | `EstructuraAdmin` en 4 tamaños, menú por rol, rutas provisionales                                                     | 04           |
 | 06 · Configuración ✅                     | horario de pedidos, entrega inmediata, franjas, zonas, puntos de recojo, métodos de pago                              | 05           |
-| 07 · Platos y calorías ✅                 | catálogo paginado, crear/editar plato con componentes, alérgenos e intercambios, vista previa                         | 05           |
+| 07 · Platos y calorías ✅                 | catálogo paginado, crear/editar plato (desde la SPEC 24, por 100 g)                         | 05           |
 | 08 · Menú del día ✅                      | secciones, agregar del catálogo, activar/desactivar, quitar                                                           | 07           |
 | 09 · Clientes ✅                          | lista paginada y ficha (datos, alergias, no le gusta, control de hoy, comentarios, historial)                         | 05           |
 | 10 · Pedidos y detalle ✅                 | lista con filtros por estado y búsqueda, detalle con cambio de estado                                                 | 06, 07, 09   |
@@ -321,7 +320,7 @@ Reglas comunes: `specs/00-guia-specs.md`. Al cerrar cada spec se actualiza `BACK
 | 1   | **Roles**                    | 3 roles, **uno por usuario**: administrador (también nutricionista y cajero), cocinero, repartidor. Sin rol "Cajero" separado.                                                                                         |
 | 2   | **Usuarios de demostración** | En `src/mock-server/seed.ts` (luego API): `administrador@ambrosia.com`, `cocinero@ambrosia.com`, `repartidor1@`, `repartidor2@`, `repartidor3@ambrosia.com`; contraseña `12345` en todos. El correo identifica el rol. |
 | 3   | **Pantalla de ingreso**      | Sin botones "Demo: entrar como…" ni lista de roles.                                                                                                                                                                    |
-| 4   | **Backend**                  | El mismo backend de Ambrosía que la web del cliente. `BACKEND.md` documenta lo que agrega el admin (`/admin/...`) y lo que reutiliza.                                                                                  |
+| 4   | **Backend**                  | El mismo backend de Ambrosía que la web del cliente. `specs-backend/admin/BACKEND.md` documenta lo que agrega el admin (`/admin/...`) y lo que reutiliza.                                                                                  |
 | 5   | **Responsive**               | Celular, tablet, escritorio y **2xl = 1536 px**.                                                                                                                                                                       |
 | 6   | **Base de código**           | Copiada de `ambrosia-frontend` y adaptada.                                                                                                                                                                             |
 | 7   | **Git**                      | Repositorio local `main`, sin remoto. Commit solo cuando el dueño lo pida.                                                                                                                                             |
@@ -369,7 +368,7 @@ El admin no inventa estados: muestra una **etapa** calculada en el dominio (`cal
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Pedidos                 | `db.pedidos` es el núcleo: pagos, cocina, producción, entregas, dashboard y contadores lo leen y cambian. Cada módulo tiene su propio DTO (cocina sin datos de pago). Todo lo que cambia un pedido invalida `["pedidos"]`; por eso las claves de otros módulos empiezan con `"pedidos"`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Etapa                   | `?estado=` de `/pedidos` y de los enlaces del dashboard es una **etapa** (§12.1), no un estado de la web del cliente. `en_cocina → en_camino` del delivery solo ocurre al asignar repartidor.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Platos                  | Se agregó `POST /admin/platos/previa` (vista previa de un plato sin guardar). El cliente de referencia se elige en la ventana (600 kcal por defecto). Alérgenos de lista cerrada en pantalla.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Platos                  | Reemplazado por la SPEC 24 (plato por 100 g, sin vista previa ni alérgenos).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Menú del día            | Cada cambio es inmediato (sin Publicar) y solo se edita hoy.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Contadores              | Clave `listos` (la de la navegación) en lugar de `listosParaEntregar`. El repartidor recibe `{}`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Usuarios                | Contraseña nueva ≥ 12 caracteres; en el mock solo vive en memoria.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |

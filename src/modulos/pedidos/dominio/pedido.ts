@@ -103,35 +103,6 @@ export function calcularEtapaPedido(
   }
 }
 
-export function transicionesDisponibles(
-  pedido: Pick<PedidoAdmin, "estado" | "tipoEntrega"> & {
-    pago: Pick<PedidoAdmin["pago"], "estado">;
-  },
-): EstadoPedido[] {
-  switch (pedido.estado) {
-    case "recibido":
-      return pedido.pago.estado === "confirmado" ? ["en_cocina"] : [];
-    case "en_cocina":
-      return pedido.tipoEntrega === "recojo" ? ["listo_para_recoger"] : [];
-    case "listo_para_recoger":
-    case "en_camino":
-      return ["entregado"];
-    case "entregado":
-      return [];
-  }
-}
-
-export function requiereAsignarRepartidor(
-  pedido: Pick<PedidoAdmin, "estado" | "tipoEntrega" | "listoEnCocinaEn">,
-): boolean {
-  return (
-    pedido.tipoEntrega === "delivery" &&
-    pedido.estado === "en_cocina" &&
-    Boolean(pedido.listoEnCocinaEn)
-  );
-}
-
-export const esquemaEstadoDestino = z.enum(ESTADOS_PEDIDO);
 export const esquemaIdPedido = z.string().regex(/^[a-z0-9-]{1,64}$/, "Pedido no válido.");
 
 interface ParametrosFiltro {

@@ -18,7 +18,7 @@ export function crearRepositorioClientesMock(
   return {
     async listar(filtro) {
       await esperar(retrasoMs);
-      // TODO: GET /admin/clientes?pagina=&tamano=&q= (BACKEND.md §7).
+      // TODO: GET /admin/clientes?pagina=&tamano=&q= (specs-backend/admin/BACKEND.md §7).
       return conErroresDeDominio(() =>
         aPaginaClientes(
           servidorMock.clientes.listar({
@@ -31,12 +31,12 @@ export function crearRepositorioClientesMock(
     },
     async obtener(id) {
       await esperar(retrasoMs);
-      // TODO: GET /admin/clientes/{id} (BACKEND.md §7).
+      // TODO: GET /admin/clientes/{id} (specs-backend/admin/BACKEND.md §7).
       return conErroresDeDominio(() => aClienteFicha(servidorMock.clientes.obtener(id)));
     },
     async historial(id, pagina) {
       await esperar(retrasoMs);
-      // TODO: GET /admin/clientes/{id}/pedidos?pagina=&tamano= (BACKEND.md §7).
+      // TODO: GET /admin/clientes/{id}/pedidos?pagina=&tamano= (specs-backend/admin/BACKEND.md §7).
       return conErroresDeDominio(() =>
         aPaginaHistorial(
           servidorMock.clientes.historial(id, { pagina, tamano: TAMANO_PAGINA_FICHA }),
@@ -45,7 +45,7 @@ export function crearRepositorioClientesMock(
     },
     async comentarios(id, pagina) {
       await esperar(retrasoMs);
-      // TODO: GET /admin/clientes/{id}/comentarios?pagina=&tamano= (BACKEND.md §7).
+      // TODO: GET /admin/clientes/{id}/comentarios?pagina=&tamano= (specs-backend/admin/BACKEND.md §7).
       return conErroresDeDominio(() =>
         aPaginaComentarios(
           servidorMock.clientes.comentarios(id, { pagina, tamano: TAMANO_PAGINA_FICHA }),

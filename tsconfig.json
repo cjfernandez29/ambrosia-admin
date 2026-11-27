@@ -30,5 +30,5 @@
     "*.ts",
     "*.mts"
   ],
-  "exclude": ["node_modules", "referencias"]
+  "exclude": ["node_modules"]
 }

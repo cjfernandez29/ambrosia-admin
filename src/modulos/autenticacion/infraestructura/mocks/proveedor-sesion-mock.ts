@@ -12,7 +12,7 @@ export function crearProveedorSesionMock(retrasoMs: number = env.retrasoMockMs):
     async iniciarSesion(credenciales) {
       await esperar(retrasoMs);
       try {
-        // TODO: POST /admin/sesion { correo, contrasena } → cookie HttpOnly (BACKEND.md §3).
+        // TODO: POST /admin/sesion { correo, contrasena } → cookie HttpOnly (specs-backend/admin/BACKEND.md §3).
         return conErroresDeDominio(() => aSesion(servidorMock.sesion.iniciar(credenciales)));
       } catch (error) {
         throw aErrorIngreso(error);
@@ -21,7 +21,7 @@ export function crearProveedorSesionMock(retrasoMs: number = env.retrasoMockMs):
     async obtenerSesion() {
       await esperar(retrasoMs);
       try {
-        // TODO: GET /admin/sesion (BACKEND.md §3).
+        // TODO: GET /admin/sesion (specs-backend/admin/BACKEND.md §3).
         return conErroresDeDominio(() => aSesion(servidorMock.sesion.obtener()));
       } catch (error) {
         if (error instanceof ErrorNoAutenticado) return null;
@@ -30,7 +30,7 @@ export function crearProveedorSesionMock(retrasoMs: number = env.retrasoMockMs):
     },
     async cerrarSesion() {
       await esperar(retrasoMs);
-      // TODO: DELETE /admin/sesion (BACKEND.md §3).
+      // TODO: DELETE /admin/sesion (specs-backend/admin/BACKEND.md §3).
       conErroresDeDominio(() => servidorMock.sesion.cerrar());
     },
   };

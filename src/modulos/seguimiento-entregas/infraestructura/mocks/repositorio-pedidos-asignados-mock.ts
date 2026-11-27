@@ -12,7 +12,7 @@ export function crearRepositorioPedidosAsignadosMock(
   return {
     async listar(filtro, pagina) {
       await esperar(retrasoMs);
-      // TODO: GET /admin/entregas/asignados?dia=&repartidorId=&pagina=&tamano= (BACKEND.md §15).
+      // TODO: GET /admin/entregas/asignados?dia=&repartidorId=&pagina=&tamano= (specs-backend/admin/BACKEND.md §15).
       return conErroresDeDominio(() =>
         aPedidosAsignados(
           servidorMock.entregas.asignados({

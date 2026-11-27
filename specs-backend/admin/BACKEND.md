@@ -1,7 +1,7 @@
 # BACKEND.md — lo que el backend de Ambrosía debe ofrecer a la web de administración
 
-> **Documento vivo.** Se actualiza al cerrar cada spec (`specs/00-guia-specs.md` §5). Con él se construirá el backend.
-> Backend: **el mismo backend de Ambrosía** que ya usa la web del cliente (`../ambrosia-frontend/src/api/README.md`). El admin agrega las rutas `/admin/...` y lee los datos que crea la app del cliente.
+> **Documento vivo.** Se actualiza al cerrar cada spec (`00-guia-specs.md` §5). Con él se construirá el backend.
+> Backend: **el mismo backend de Ambrosía** que ya usa la web del cliente (`../frontend/contrato-api.md`). El admin agrega las rutas `/admin/...` y lee los datos que crea la app del cliente.
 > Estado: **SPEC 01 a 19 cerradas (21-nov-2026)** y **SPEC 21 cerrada en mock (24-nov-2026)**; la **SPEC 25 · Rendimiento (26-nov-2026)** agrega paginación, el endpoint de captura y los requisitos de §16; las SPEC 02, 05, 18 y 19 no agregan APIs. Todas las secciones coinciden con `src/api/`.
 > El contrato tipado vive en `src/api/` (DTO + Zod) y el servidor mock en `src/mock-server/` lo cumple: cada handler revisa sesión (401), rol (403), valida la entrada (422) y aplica las reglas antes de responder.
 

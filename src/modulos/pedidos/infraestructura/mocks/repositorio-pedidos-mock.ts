@@ -12,7 +12,7 @@ export function crearRepositorioPedidosMock(
   return {
     async listar(filtro) {
       await esperar(retrasoMs);
-      // TODO: GET /admin/pedidos?dia=&estado=&q=&pagina=&tamano= (BACKEND.md §8).
+      // TODO: GET /admin/pedidos?dia=&estado=&q=&pagina=&tamano= (specs-backend/admin/BACKEND.md §8).
       return conErroresDeDominio(() =>
         aPaginaPedidos(
           servidorMock.pedidos.listar({
@@ -26,19 +26,12 @@ export function crearRepositorioPedidosMock(
     },
     async obtener(id) {
       await esperar(retrasoMs);
-      // TODO: GET /admin/pedidos/{id} (BACKEND.md §8).
+      // TODO: GET /admin/pedidos/{id} (specs-backend/admin/BACKEND.md §8).
       return conErroresDeDominio(() => aPedidoAdmin(servidorMock.pedidos.obtener(id)));
-    },
-    async cambiarEstado(id, estado) {
-      await esperar(retrasoMs);
-      // TODO: PATCH /admin/pedidos/{id}/estado { estado } (BACKEND.md §8).
-      return conErroresDeDominio(() =>
-        aPedidoAdmin(servidorMock.pedidos.cambiarEstado(id, { estado })),
-      );
     },
     async contadoresPorEtapa() {
       await esperar(retrasoMs);
-      // TODO: GET /admin/pedidos/contadores-por-estado?dia= (BACKEND.md §8).
+      // TODO: GET /admin/pedidos/contadores-por-estado?dia= (specs-backend/admin/BACKEND.md §8).
       return conErroresDeDominio(() =>
         aContadoresPorEtapa(servidorMock.pedidos.contadoresPorEstado({})),
       );
