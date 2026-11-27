@@ -56,7 +56,7 @@ describe("repositorios de entregas (mock)", () => {
   it("el repartidor ve y entrega lo suyo; lo ajeno es 404", async () => {
     ingresarComo("repartidor1@ambrosia.com");
     const repositorio = crearRepositorioMisEntregasMock(0);
-    expect((await repositorio.obtener()).entregas).toHaveLength(1);
+    expect((await repositorio.obtener(1)).entregas.items).toHaveLength(1);
     await expect(repositorio.marcarEntregado("pedido-am-0412")).rejects.toBeInstanceOf(
       ErrorNoEncontrado,
     );
@@ -67,7 +67,7 @@ describe("repositorios de entregas (mock)", () => {
     ingresarComo("administrador@ambrosia.com");
     expect(await crearRepositorioEntregas().pedidosListos()).toHaveLength(2);
     ingresarComo("repartidor2@ambrosia.com");
-    expect((await crearRepositorioMisEntregas().obtener()).porEntregar).toBe(1);
+    expect((await crearRepositorioMisEntregas().obtener(1)).porEntregar).toBe(1);
   });
 });
 

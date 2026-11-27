@@ -2,7 +2,6 @@
 
 import Box from "@mui/material/Box";
 import Link from "@mui/material/Link";
-import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import { ClipboardList } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -33,6 +32,7 @@ import { PanelDetallePedido } from "./panel-detalle-pedido";
 import { PastillaEtapa } from "./pastilla-etapa";
 import { textosPedidos } from "./pedidos.textos";
 import { VentanaAvisoPedido, type AvisoPedido } from "./ventana-aviso-pedido";
+import { EsqueletoPedidos } from "./esqueleto-pedidos";
 
 const textos = textosPedidos;
 
@@ -184,7 +184,7 @@ export function PantallaPedidos() {
         />
       </Box>
       {consulta.isPending ? (
-        <Skeleton variant="rounded" height={420} role="status" aria-label={textos.cargando} />
+        <EsqueletoPedidos etiqueta={textos.cargando} />
       ) : null}
       {consulta.isError ? (
         <EstadoError

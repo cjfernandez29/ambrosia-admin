@@ -20,6 +20,7 @@ export interface ResumenDia {
   porEstado: { estado: EtapaResumen; cantidad: number }[];
   porFranja: { franja: string; cantidad: number }[];
   platosMasPedidos: { plato: string; cantidad: number }[];
+  contadores: Contadores;
 }
 
 export interface Contadores {

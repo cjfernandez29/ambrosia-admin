@@ -1,8 +1,10 @@
 import {
   crearErrorApi,
   esquemaConsultaPagosConfirmadosDto,
+  esquemaConsultaPagosPendientesDto,
   esquemaId,
   esquemaRechazarPagoDto,
+  type CapturaPagoDto,
   type PagoConfirmadoDto,
   type PagoPendienteDto,
   type PagoResueltoDto,
@@ -31,10 +33,11 @@ function aResuelto(pedido: PedidoDb): PagoResueltoDto {
 }
 
 export const handlerPagos = {
-  pendientes(): PagoPendienteDto[] {
+  pendientes(entrada?: unknown): PaginaDto<PagoPendienteDto> {
     const db = leerDb();
     exigirRol(db, ROLES);
-    return db.pedidos
+    const consulta = validarEntrada(esquemaConsultaPagosPendientesDto, entrada ?? {});
+    const pendientes = db.pedidos
       .filter((pedido) => pedido.estado === "recibido" && pedido.pago.estado === "por_confirmar")
       .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn))
       .map((pedido) => ({
@@ -45,8 +48,20 @@ export const handlerPagos = {
         plato: pedido.plato.nombre,
         metodo: pedido.pago.metodo,
         montoCentimos: pedido.pago.montoCentimos,
-        capturaUrl: pedido.pago.capturaUrl,
+        tieneCaptura: pedido.pago.capturaUrl !== null,
       }));
+    return paginar(pendientes, consulta.pagina, consulta.tamano);
+  },
+
+  captura(pedidoId: unknown): CapturaPagoDto {
+    const db = leerDb();
+    exigirRol(db, ROLES);
+    const pedido = buscarPedido(db, validarEntrada(esquemaId, pedidoId));
+    const pendiente = pedido.estado === "recibido" && pedido.pago.estado === "por_confirmar";
+    if (!pendiente || pedido.pago.capturaUrl === null) {
+      throw crearErrorApi("NO_ENCONTRADO", "El pago no tiene captura por revisar.");
+    }
+    return { pedidoId: pedido.id, capturaUrl: pedido.pago.capturaUrl };
   },
 
   confirmar(pedidoId: unknown): PagoResueltoDto {

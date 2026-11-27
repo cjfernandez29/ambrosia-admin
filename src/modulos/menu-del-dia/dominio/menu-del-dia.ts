@@ -42,3 +42,24 @@ export function contarActivos(seccion: SeccionMenu): number {
 export function estaEnSeccion(seccion: SeccionMenu, platoId: string): boolean {
   return seccion.platos.some((plato) => plato.platoId === platoId);
 }
+
+export function conDisponibilidad(
+  menu: MenuDelDia,
+  seccionId: IdSeccionMenu,
+  platoId: string,
+  activo: boolean,
+): MenuDelDia {
+  return {
+    ...menu,
+    secciones: menu.secciones.map((seccion) =>
+      seccion.id === seccionId
+        ? {
+            ...seccion,
+            platos: seccion.platos.map((plato) =>
+              plato.platoId === platoId ? { ...plato, activo } : plato,
+            ),
+          }
+        : seccion,
+    ),
+  };
+}

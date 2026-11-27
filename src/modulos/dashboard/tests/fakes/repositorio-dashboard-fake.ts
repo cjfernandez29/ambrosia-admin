@@ -18,6 +18,7 @@ export function crearResumenDePrueba(cambios: Partial<ResumenDia> = {}): Resumen
       { franja: "12:00 – 12:30", cantidad: 3 },
     ],
     platosMasPedidos: [{ plato: "Seco de pollo", cantidad: 3 }],
+    contadores: { pagosPorConfirmar: 2, porPreparar: 1, listos: 0 },
     ...cambios,
   };
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import Box from "@mui/material/Box";
-import Skeleton from "@mui/material/Skeleton";
 import { PackageX } from "lucide-react";
 import { EstadoError, EstadoVacio, Ventana } from "@/shared/componentes";
 import { ErrorNoEncontrado } from "@/shared/infraestructura/errors";
@@ -11,6 +10,7 @@ import { DetallePedido } from "./detalle-pedido";
 import { usePedido } from "./hooks/use-pedidos";
 import { PastillaEtapa } from "./pastilla-etapa";
 import { textosPedidos } from "./pedidos.textos";
+import { EsqueletoDetallePedido } from "./esqueleto-pedidos";
 
 const textos = textosPedidos.detalle;
 
@@ -24,7 +24,7 @@ function ContenidoVentana({ pedidoId }: { pedidoId: string }) {
   const consulta = usePedido(pedidoId);
 
   if (consulta.isPending) {
-    return <Skeleton variant="rounded" height={360} role="status" aria-label={textos.cargando} />;
+    return <EsqueletoDetallePedido etiqueta={textos.cargando} />;
   }
   if (consulta.error instanceof ErrorNoEncontrado) {
     return (

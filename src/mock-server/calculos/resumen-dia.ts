@@ -49,7 +49,7 @@ export function calcularPlatosMasPedidos(
     .slice(0, MAXIMO_PLATOS_MAS_PEDIDOS);
 }
 
-export function calcularResumenDia(db: Db, dia: string): ResumenDiaDto {
+export function calcularResumenDia(db: Db, dia: string): Omit<ResumenDiaDto, "contadores"> {
   const delDia = db.pedidos.filter((pedido) => pedido.dia === dia);
   const etapas = delDia.map((pedido) => calcularEtapa(pedido));
   return {

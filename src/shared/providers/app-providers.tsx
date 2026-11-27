@@ -7,6 +7,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { temaClaro } from "@/styles";
 import { AvisoBreve } from "../componentes/aviso-breve";
+import { MedirVitales } from "./medir-vitales";
 import { crearClienteConsultas } from "./query-client";
 
 export function ProveedoresApp({ children }: { children: ReactNode }) {
@@ -19,6 +20,7 @@ export function ProveedoresApp({ children }: { children: ReactNode }) {
         <QueryClientProvider client={clienteConsultas}>
           {children}
           <AvisoBreve />
+          <MedirVitales />
         </QueryClientProvider>
       </ThemeProvider>
     </AppRouterCacheProvider>

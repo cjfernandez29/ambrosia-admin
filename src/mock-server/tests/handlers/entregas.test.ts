@@ -178,19 +178,29 @@ describe("handlerEntregas · repartidor", () => {
     const mias = entregas.misEntregas({});
     expect(esquemaMisEntregasDto.safeParse(mias).success).toBe(true);
     expect(mias).toMatchObject({ porEntregar: 1, entregadosHoy: 1 });
-    expect(mias.entregas.map(({ codigo }) => codigo)).toEqual(["AM-0413"]);
-    expect(mias.entregas[0]?.cliente.telefono).toMatch(/^\+\d{6,15}$/);
+    expect(mias.entregas.items.map(({ codigo }) => codigo)).toEqual(["AM-0413"]);
+    expect(mias.entregas.items[0]?.cliente.telefono).toMatch(/^\+\d{6,15}$/);
 
     ingresarComo("repartidor2@ambrosia.com");
-    expect(entregas.misEntregas({}).entregas.map(({ codigo }) => codigo)).toEqual(["AM-0412"]);
+    expect(entregas.misEntregas({}).entregas.items.map(({ codigo }) => codigo)).toEqual([
+      "AM-0412",
+    ]);
 
     ingresarComo("repartidor3@ambrosia.com");
     expect(entregas.misEntregas({})).toMatchObject({
       porEntregar: 0,
       entregadosHoy: 0,
-      entregas: [],
+      entregas: { items: [], total: 0, pagina: 1, tamano: 10 },
     });
     expect(error(() => entregas.misEntregas({ dia: "ayer" }))).toMatchObject({ estado: 422 });
+  });
+
+  it("pagina las entregas sin cambiar los totales del día", () => {
+    ingresarComo("repartidor1@ambrosia.com");
+    const pagina = entregas.misEntregas({ pagina: 2, tamano: 1 });
+    expect(pagina).toMatchObject({ porEntregar: 1, entregadosHoy: 1 });
+    expect(pagina.entregas).toEqual({ items: [], total: 1, pagina: 2, tamano: 1 });
+    expect(error(() => entregas.misEntregas({ tamano: 500 }))).toMatchObject({ estado: 422 });
   });
 
   it("marcar entregado funciona con un pedido propio en camino", () => {
@@ -219,12 +229,14 @@ describe("handlerEntregas · repartidor", () => {
     ingresarComo("administrador@ambrosia.com");
     entregas.asignar("pedido-am-0415", { repartidorId: "usuario-repartidor-2" });
     ingresarComo("repartidor2@ambrosia.com");
-    expect(entregas.misEntregas({}).entregas.map(({ codigo }) => codigo)).toEqual([
+    expect(entregas.misEntregas({}).entregas.items.map(({ codigo }) => codigo)).toEqual([
       "AM-0412",
       "AM-0415",
     ]);
     ingresarComo("repartidor1@ambrosia.com");
-    expect(entregas.misEntregas({}).entregas.map(({ codigo }) => codigo)).toEqual(["AM-0413"]);
+    expect(entregas.misEntregas({}).entregas.items.map(({ codigo }) => codigo)).toEqual([
+      "AM-0413",
+    ]);
   });
 });
 
@@ -254,7 +266,7 @@ describe("handlerEntregas · pedidos asignados", () => {
       expect(esquemaPedidosAsignadosDto.safeParse(respuesta).success).toBe(true);
       expect(respuesta.dia).toBe("2026-11-21");
       expect(
-        respuesta.pedidos.map(({ codigo, repartidor, estado }) => [
+        respuesta.pedidos.items.map(({ codigo, repartidor, estado }) => [
           codigo,
           repartidor.nombre,
           estado,
@@ -265,12 +277,12 @@ describe("handlerEntregas · pedidos asignados", () => {
         ["AM-0411", "Pedro Silva", "entregado"],
       ]);
       expect(respuesta).toMatchObject({ enCamino: 2, entregados: 1 });
-      expect(respuesta.pedidos[0]).toMatchObject({
+      expect(respuesta.pedidos.items[0]).toMatchObject({
         direccion: "Calle Elías Aguirre 702, Chiclayo",
         asignadoEn: "2026-11-21T13:54:00.000Z",
         entregadoEn: null,
       });
-      expect(respuesta.pedidos[2]?.entregadoEn).toBe("2026-11-21T13:41:00.000Z");
+      expect(respuesta.pedidos.items[2]?.entregadoEn).toBe("2026-11-21T13:41:00.000Z");
     });
 
     it("resume cada repartidor activo aunque no tenga pedidos", () => {
@@ -283,10 +295,12 @@ describe("handlerEntregas · pedidos asignados", () => {
 
     it("filtra por repartidor sin cambiar el resumen de todos", () => {
       const respuesta = entregas.asignados({ repartidorId: "usuario-repartidor-1" });
-      expect(respuesta.pedidos.map(({ codigo }) => codigo)).toEqual(["AM-0413", "AM-0411"]);
+      expect(respuesta.pedidos.items.map(({ codigo }) => codigo)).toEqual(["AM-0413", "AM-0411"]);
       expect(respuesta).toMatchObject({ enCamino: 1, entregados: 1 });
       expect(respuesta.repartidores).toHaveLength(3);
-      expect(entregas.asignados({ repartidorId: "usuario-repartidor-3" }).pedidos).toEqual([]);
+      expect(entregas.asignados({ repartidorId: "usuario-repartidor-3" }).pedidos.items).toEqual(
+        [],
+      );
     });
 
     it("oculta al repartidor inactivo sin pedidos y mantiene al que sí tiene", () => {
@@ -304,7 +318,7 @@ describe("handlerEntregas · pedidos asignados", () => {
 
     it("una asignación nueva aparece primero y en camino", () => {
       entregas.asignar("pedido-am-0415", { repartidorId: "usuario-repartidor-3" });
-      const [primero] = entregas.asignados({}).pedidos;
+      const [primero] = entregas.asignados({}).pedidos.items;
       expect(primero).toMatchObject({
         codigo: "AM-0415",
         repartidor: { id: "usuario-repartidor-3", nombre: "Hugo Vega" },
@@ -313,8 +327,19 @@ describe("handlerEntregas · pedidos asignados", () => {
       });
     });
 
+    it("pagina los pedidos y mantiene totales y resumen de todo el día", () => {
+      const primera = entregas.asignados({ pagina: 1, tamano: 2 });
+      const segunda = entregas.asignados({ pagina: 2, tamano: 2 });
+      expect(primera.pedidos).toMatchObject({ total: 3, pagina: 1, tamano: 2 });
+      expect(primera.pedidos.items).toHaveLength(2);
+      expect(segunda.pedidos.items.map(({ codigo }) => codigo)).toEqual(["AM-0411"]);
+      expect(segunda).toMatchObject({ enCamino: primera.enCamino, entregados: primera.entregados });
+      expect(segunda.repartidores).toEqual(primera.repartidores);
+      expect(error(() => entregas.asignados({ pagina: 0 }))).toMatchObject({ estado: 422 });
+    });
+
     it("otro día no tiene asignados y una entrada inválida responde 422", () => {
-      expect(entregas.asignados({ dia: "2026-11-20" }).pedidos).toEqual([]);
+      expect(entregas.asignados({ dia: "2026-11-20" }).pedidos.items).toEqual([]);
       expect(error(() => entregas.asignados({ repartidorId: "NO VALIDO" }))).toMatchObject({
         estado: 422,
       });

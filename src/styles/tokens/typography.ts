@@ -6,6 +6,11 @@ export const familias = {
   texto: "var(--fuente-nunito), system-ui, sans-serif",
 } as const;
 
+export const pesosTitulo = {
+  normal: 600,
+  fuerte: 800,
+} as const;
+
 type TamanosPorDispositivo = {
   escritorioAmplio?: number;
   escritorio: number;

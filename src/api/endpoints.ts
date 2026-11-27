@@ -61,6 +61,7 @@ export const ENDPOINTS = {
     confirmar: { metodo: "POST", ruta: `${PREFIJO_ADMIN}/pagos/{pedidoId}/confirmar` },
     rechazar: { metodo: "POST", ruta: `${PREFIJO_ADMIN}/pagos/{pedidoId}/rechazar` },
     confirmados: { metodo: "GET", ruta: `${PREFIJO_ADMIN}/pagos/confirmados` },
+    captura: { metodo: "GET", ruta: `${PREFIJO_ADMIN}/pagos/{pedidoId}/captura` },
   },
   cocina: {
     pedidos: { metodo: "GET", ruta: `${PREFIJO_ADMIN}/cocina/pedidos` },

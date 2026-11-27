@@ -1,8 +1,11 @@
 import { z } from "zod";
+import type { Pagina } from "@/shared/utils/pagination";
 
 export const INTERVALO_SONDEO_MS = 15_000;
 
 export const TODOS_LOS_REPARTIDORES = "todos";
+
+export const TAMANO_PAGINA_ASIGNADOS = 10;
 
 export type EstadoAsignado = "en_camino" | "entregado";
 
@@ -34,7 +37,7 @@ export interface PedidosAsignados {
   enCamino: number;
   entregados: number;
   repartidores: ResumenRepartidor[];
-  pedidos: PedidoAsignado[];
+  pedidos: Pagina<PedidoAsignado>;
 }
 
 export interface FiltroPedidosAsignados {

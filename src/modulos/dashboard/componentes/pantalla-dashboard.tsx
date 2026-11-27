@@ -1,7 +1,6 @@
 "use client";
 
 import Box from "@mui/material/Box";
-import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import { ClipboardList, Wallet, Banknote } from "lucide-react";
 import {
@@ -16,6 +15,7 @@ import { formatearPrecio } from "@/shared/utils/currency";
 import { textosDashboard } from "./dashboard.textos";
 import { BloquesPorEstado, GraficoPlatosMasPedidos, GraficoPorFranja } from "./graficos-dashboard";
 import { useResumenDia } from "./hooks/use-resumen-dia";
+import { EsqueletoDashboard } from "./esqueleto-dashboard";
 
 const textos = textosDashboard;
 
@@ -27,7 +27,7 @@ export function PantallaDashboard() {
     <ContenedorPantalla>
       <EncabezadoConFecha titulo={textos.titulo} />
       {consulta.isPending ? (
-        <Skeleton variant="rounded" height={420} role="status" aria-label={textos.cargando} />
+        <EsqueletoDashboard etiqueta={textos.cargando} />
       ) : null}
       {consulta.isError ? (
         <EstadoError

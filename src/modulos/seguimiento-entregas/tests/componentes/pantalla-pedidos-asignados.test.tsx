@@ -92,6 +92,26 @@ describe("PantallaPedidosAsignados", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
+  it("pagina la tabla de 10 en 10 y vuelve a la primera página al cambiar de repartidor", async () => {
+    escribirDb((db) => {
+      const base = db.pedidos.find((pedido) => pedido.id === "pedido-am-0413");
+      if (!base) return db;
+      const extra = Array.from({ length: 10 }, (_, indice) => ({
+        ...base,
+        id: `pedido-extra-${indice}`,
+        codigo: `AM-${9000 + indice}`,
+      }));
+      return { ...db, pedidos: [...db.pedidos, ...extra] };
+    });
+    const { usuario } = renderizarConProveedores(<PantallaPedidosAsignados />);
+    expect(await screen.findByText(/Mostrando 1–10 de 13 pedidos/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Página 2" }));
+    expect(await screen.findByText(/Mostrando 11–13 de 13 pedidos/)).toBeInTheDocument();
+    const grupo = screen.getByRole("group", { name: textos.filtros.etiqueta });
+    await usuario.click(within(grupo).getByRole("button", { name: /Pedro Silva/ }));
+    expect(await screen.findByText(/Mostrando 1–10 de 12 pedidos/)).toBeInTheDocument();
+  });
+
   it("si falla la carga muestra el error con reintento", async () => {
     ingresarComo("repartidor1@ambrosia.com");
     renderizarConProveedores(<PantallaPedidosAsignados />);

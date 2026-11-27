@@ -2,16 +2,30 @@ import { servidorMock } from "@/mock-server";
 import { env } from "@/shared/config/env";
 import { conErroresDeDominio } from "@/shared/infraestructura/con-errores-de-dominio";
 import { esperar } from "@/shared/infraestructura/simulated-delay";
-import { TAMANO_PAGINA_CONFIRMADOS } from "../../dominio/pago";
+import { TAMANO_PAGINA_CONFIRMADOS, TAMANO_PAGINA_PENDIENTES } from "../../dominio/pago";
 import type { RepositorioPagos } from "../../dominio/repositorio-pagos";
-import { aPagoResuelto, aPaginaConfirmados, aPagosPendientes } from "../mappers/mapeador-pago";
+import {
+  aCapturaPago,
+  aPagoResuelto,
+  aPaginaConfirmados,
+  aPaginaPendientes,
+} from "../mappers/mapeador-pago";
 
 export function crearRepositorioPagosMock(retrasoMs: number = env.retrasoMockMs): RepositorioPagos {
   return {
-    async pendientes() {
+    async pendientes(pagina) {
       await esperar(retrasoMs);
-      // TODO: GET /admin/pagos/pendientes (BACKEND.md §9).
-      return conErroresDeDominio(() => aPagosPendientes(servidorMock.pagos.pendientes()));
+      // TODO: GET /admin/pagos/pendientes?pagina=&tamano= (BACKEND.md §9).
+      return conErroresDeDominio(() =>
+        aPaginaPendientes(
+          servidorMock.pagos.pendientes({ pagina, tamano: TAMANO_PAGINA_PENDIENTES }),
+        ),
+      );
+    },
+    async captura(pedidoId) {
+      await esperar(retrasoMs);
+      // TODO: GET /admin/pagos/{pedidoId}/captura (BACKEND.md §9).
+      return conErroresDeDominio(() => aCapturaPago(servidorMock.pagos.captura(pedidoId)));
     },
     async confirmar(pedidoId) {
       await esperar(retrasoMs);

@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { crearErrorApi } from "@/api";
 import { reiniciarServidorMock, servidorMock } from "@/mock-server";
 import { leerDb } from "@/mock-server/db";
 import { useAvisos } from "@/shared/hooks";
@@ -32,6 +33,14 @@ describe("PantallaCocina", () => {
     restaurarAncho();
     vi.restoreAllMocks();
     vi.useRealTimers();
+  });
+
+  it("mientras carga muestra el esqueleto de las columnas", async () => {
+    renderizarConProveedores(<PantallaCocina />);
+    const esqueleto = screen.getByRole("status", { name: textos.cargando });
+    expect(within(esqueleto).getAllByTestId("esqueleto-tarjeta")).toHaveLength(4);
+    await screen.findByRole("region", { name: "Por preparar: 2" });
+    expect(screen.queryByRole("status", { name: textos.cargando })).not.toBeInTheDocument();
   });
 
   it("muestra el Kanban con las tres columnas y sus contadores", async () => {
@@ -69,6 +78,21 @@ describe("PantallaCocina", () => {
       ).toBeInTheDocument(),
     );
     expect(estadoDe("pedido-am-0419")).toBe("en_cocina");
+  });
+
+  it("si el servidor rechaza Empezar, el pedido vuelve a «Por preparar» y avisa", async () => {
+    vi.spyOn(servidorMock.cocina, "empezar").mockImplementation(() => {
+      throw crearErrorApi("CONFLICTO", "Otro cocinero ya lo empezó.");
+    });
+    const { usuario } = renderizarConProveedores(<PantallaCocina />);
+    await usuario.click(await screen.findByRole("button", { name: /Empezar AM-0419/ }));
+    await waitFor(() =>
+      expect(useAvisos.getState().actual?.texto).toBe(textos.avisos.error),
+    );
+    expect(
+      within(columna("Por preparar")).getByRole("heading", { name: /AM-0419/ }),
+    ).toBeInTheDocument();
+    expect(estadoDe("pedido-am-0419")).toBe("recibido");
   });
 
   it("Marcar listo mueve el pedido a «Listo» y habilita la etiqueta", async () => {

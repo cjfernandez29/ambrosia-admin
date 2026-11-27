@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { crearErrorApi } from "@/api";
 import { reiniciarServidorMock, servidorMock } from "@/mock-server";
 import { useAvisos } from "@/shared/hooks";
 import { renderizarConProveedores } from "@/shared/tests/setup/render-with-providers";
@@ -19,7 +20,10 @@ describe("PantallaMenuDelDia", () => {
     useAvisos.setState({ actual: null });
     ingresarComo("administrador@ambrosia.com");
   });
-  afterEach(() => restaurarAncho());
+  afterEach(() => {
+    restaurarAncho();
+    vi.restoreAllMocks();
+  });
 
   it("agregar categoría crea una sección nueva vacía", async () => {
     const { usuario } = renderizarConProveedores(<PantallaMenuDelDia />);
@@ -111,6 +115,18 @@ describe("PantallaMenuDelDia", () => {
       await screen.findByRole("switch", { name: /Activar Seco de pollo/ }),
     ).toBeInTheDocument();
     expect(screen.getAllByText(/Agotado/)).toHaveLength(2);
+  });
+
+  it("si el servidor falla, el interruptor vuelve a su estado y avisa", async () => {
+    vi.spyOn(servidorMock.menuDelDia, "cambiarDisponibilidad").mockImplementation(() => {
+      throw crearErrorApi("CONFLICTO", "No se pudo cambiar.");
+    });
+    const { usuario } = renderizarConProveedores(<PantallaMenuDelDia />);
+    await usuario.click(await screen.findByRole("switch", { name: /Desactivar Seco de pollo/ }));
+    await waitFor(() => expect(useAvisos.getState().actual?.texto).toBe(textos.avisos.error));
+    expect(
+      await screen.findByRole("switch", { name: /Desactivar Seco de pollo/ }),
+    ).toBeInTheDocument();
   });
 
   it("quitar pide confirmación y no quita si se cancela", async () => {

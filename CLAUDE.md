@@ -45,6 +45,8 @@ SPEC 23 · Configuración editable **implementada en mock** (24-nov-2026): en `/
 
 SPEC 24 · Platos por 100 g y categorías **implementada en mock** (25-nov-2026): el plato guarda solo gramos de proteína, carbohidratos y grasa por 100 g (100 ml si su categoría usa ml) y el precio de esa base; kcal 4/4/9 (`calcularKcalMacros` en el dominio para la vista en vivo, `calcularTotalesPlato` en el mock); sin componentes, intercambios, ingredientes, alérgenos ni vista previa; sin postres. Formulario del diseño (`formulario-plato.tsx` + `tabla-macros-plato.tsx`, código de `GET /admin/platos/siguiente-codigo`). Categorías como datos (`db.categoriasPlato`, `GET/POST /admin/categorias-plato`, `handlers/categorias-plato.ts`): 4 base (`plato` = «Menú») y las que crea el administrador con «Agregar categoría» en `/menu-del-dia` (`VentanaCrearCategoria` exportada por `platos`). El menú del día tiene una sección por categoría (`seccion.id === categoria.id`, `db.menusDelDia[dia][categoria]`). Backend en `BACKEND.md` §5–6.
 
+SPEC 25 · Rendimiento **implementada** (26-nov-2026; se pidió como «SPEC 21 · Rendimiento», pero la 21 ya es «Mi perfil»): `next.config.ts` con `reactCompiler`, AVIF/WebP, `Cache-Control` en `/images`, `assetPrefix` desde `URL_CDN` y `pnpm analizar` (`@next/bundle-analyzer`, webpack); Outfit solo 600/800 (`pesosTitulo`); esqueletos de marca (`EsqueletoTarjeta`, `EsqueletoLista`, `EsqueletoTabla`, `EsqueletoPantalla`, `styles/components/skeleton.ts`), uno por pantalla y `(admin)/loading.tsx`; `EstructuraAdmin` responsive con CSS (`consultaMenuLateralFijo`; en pruebas `visibleEnAncho()` de `shared/tests/setup/visible-en-ancho.ts`) y contadores por contexto desde `(admin)/contadores-del-menu.tsx`; optimistas con rollback en menú del día, cocina, pagos y entregas (`mutationKey` con prefijo `"pedidos"`, `onSettled` acotado); `ResumenDiaDto.contadores`; pagos pendientes, mis entregas y pedidos asignados paginados; capturas solo por `GET /admin/pagos/{id}/captura`; `next/dynamic` + `useMontadaAlAbrir` en ventanas y formularios; `MedirVitales` + `ReportadorMetricas` (`NEXT_PUBLIC_URL_METRICAS`); `shared/infraestructura/http/cliente-http.ts` con tiempo límite. Backend en `BACKEND.md` §16 y `specs/20` §3.1. Falta anotar las mediciones de `specs/25` §13.
+
 Siguiente: **SPEC 20 · Backend real** (adaptadores `http/`, cookie de sesión, CSRF, `proxy.ts`, CSP con nonce). Hoja de ruta en `CEREBRO.md` §11. Falta la revisión visual en navegador a 375 / 768 / 1280 / 1536 px de las pantallas nuevas y decidir los pendientes de `CEREBRO.md` §12.
 
 ## Comandos (siempre pnpm, nunca npm ni yarn)
@@ -59,6 +61,7 @@ pnpm test            # vitest run
 pnpm test:vigilar    # vitest
 pnpm test:cobertura
 pnpm verificar       # typecheck + lint + test
+pnpm analizar        # build con @next/bundle-analyzer
 ```
 
 ## Reglas no negociables
@@ -76,7 +79,7 @@ pnpm verificar       # typecheck + lint + test
 11. **Pruebas en `tests/` del módulo**, replicando sus capas. Casos de uso con fakes. Cada pieza nueva llega con su prueba.
 12. Server Components por defecto; `"use client"` solo si hay estado, efectos o eventos.
 13. TypeScript `strict`, sin `any`.
-14. **Lista cerrada de dependencias** (`CEREBRO.md` §1): ninguna nueva sin aprobación del dueño.
+14. **Lista cerrada de dependencias** (`CEREBRO.md` §1): ninguna nueva sin aprobación del dueño. Aprobadas como devDependencies: `babel-plugin-react-compiler` y `@next/bundle-analyzer` (SPEC 25).
 15. Seguridad (`CEREBRO.md` §8): Zod en todo lo que entra; nunca `dangerouslySetInnerHTML`; sin secretos en `NEXT_PUBLIC_*`; ninguna contraseña ni token en `localStorage`; la pantalla de ingreso **no muestra** los roles ni accesos de demostración.
 16. Fechas con `date-fns` + `@date-fns/tz` en `America/Lima`; dinero en céntimos (PEN), formato `es-PE`.
 17. Nunca copiar código de `../ambrosia-frontend` sin adaptarlo a las reglas de este proyecto; el diseño manda.

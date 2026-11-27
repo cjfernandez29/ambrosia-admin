@@ -1,8 +1,11 @@
-import type { PagoPendiente } from "../dominio/pago";
+import type { Pagina } from "@/shared/utils/pagination";
+import { validarEntradaDeUsuario } from "@/shared/utils/validar-entrada";
+import { esquemaPaginaPendientes, type PagoPendiente } from "../dominio/pago";
 import type { RepositorioPagos } from "../dominio/repositorio-pagos";
 
 export async function listarPagosPendientes(
   repositorio: RepositorioPagos,
-): Promise<PagoPendiente[]> {
-  return repositorio.pendientes();
+  pagina: unknown = 1,
+): Promise<Pagina<PagoPendiente>> {
+  return repositorio.pendientes(validarEntradaDeUsuario(esquemaPaginaPendientes, pagina));
 }

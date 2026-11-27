@@ -1,5 +1,3 @@
-"use client";
-
 import Box from "@mui/material/Box";
 import Tooltip from "@mui/material/Tooltip";
 import { colores, familias, radios } from "@/styles";

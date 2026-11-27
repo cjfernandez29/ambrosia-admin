@@ -2,7 +2,7 @@
 
 > **Documento vivo.** Se actualiza al cerrar cada spec (`specs/00-guia-specs.md` §5). Con él se construirá el backend.
 > Backend: **el mismo backend de Ambrosía** que ya usa la web del cliente (`../ambrosia-frontend/src/api/README.md`). El admin agrega las rutas `/admin/...` y lee los datos que crea la app del cliente.
-> Estado: **SPEC 01 a 19 cerradas (21-nov-2026)** y **SPEC 21 cerrada en mock (24-nov-2026)**; las SPEC 02, 05, 18 y 19 no agregan APIs. Todas las secciones coinciden con `src/api/`.
+> Estado: **SPEC 01 a 19 cerradas (21-nov-2026)** y **SPEC 21 cerrada en mock (24-nov-2026)**; la **SPEC 25 · Rendimiento (26-nov-2026)** agrega paginación, el endpoint de captura y los requisitos de §16; las SPEC 02, 05, 18 y 19 no agregan APIs. Todas las secciones coinciden con `src/api/`.
 > El contrato tipado vive en `src/api/` (DTO + Zod) y el servidor mock en `src/mock-server/` lo cumple: cada handler revisa sesión (401), rol (403), valida la entrada (422) y aplica las reglas antes de responder.
 
 | §   | Recurso                | Spec   | Estado      |
@@ -21,6 +21,8 @@
 | 12  | Entregas               | 14, 15 | **cerrada** |
 | 13  | Dashboard y contadores | 16     | **cerrada** |
 | 14  | Cuenta propia          | 21     | **cerrada** |
+| 15  | Pedidos asignados      | 22     | **cerrada** |
+| 16  | Rendimiento            | 25     | **requisitos** |
 
 ---
 
@@ -343,7 +345,7 @@ PedidoAdminDto = { id, codigo, dia, creadoEn,
   direccion: string | null, referencia: string | null,
   repartidor: { id, nombre } | null,
   pago: { metodo: "yape" | "plin" | "transferencia", montoCentimos,
-          capturaUrl: string | null, estado: "por_confirmar" | "confirmado" | "rechazado" },
+          estado: "por_confirmar" | "confirmado" | "rechazado" } /* sin captura (SPEC 25) */,
   estado: "recibido" | "en_cocina" | "en_camino" | "listo_para_recoger" | "entregado",
   listoEnCocinaEn: fechaIso | null, totalCentimos,
   historialEstados: { estado, en: fechaIso, usuarioId: string | null }[] }
@@ -367,7 +369,8 @@ Contrato: `src/api/pagos-admin.contrato.ts`. Solo `administrador` (es quien conf
 
 | Método | Ruta                                | Entrada                 | Respuesta                       |
 | ------ | ----------------------------------- | ----------------------- | ------------------------------- |
-| `GET`  | `/admin/pagos/pendientes`           | —                       | `200 PagoPendienteDto[]`        |
+| `GET`  | `/admin/pagos/pendientes`           | `?pagina=&tamano=`      | `200 Pagina<PagoPendienteDto>`  |
+| `GET`  | `/admin/pagos/{pedidoId}/captura`   | —                       | `200 CapturaPagoDto`            |
 | `POST` | `/admin/pagos/{pedidoId}/confirmar` | —                       | `200 PagoResueltoDto`           |
 | `POST` | `/admin/pagos/{pedidoId}/rechazar`  | `{ motivo? }` (≤ 200)   | `200 PagoResueltoDto`           |
 | `GET`  | `/admin/pagos/confirmados`          | `?dia=&pagina=&tamano=` | `200 Pagina<PagoConfirmadoDto>` |
@@ -381,20 +384,22 @@ PagoPendienteDto = {
   plato: string,
   metodo: "yape" | "plin" | "transferencia",
   montoCentimos,
-  capturaUrl: string | null,
+  tieneCaptura: boolean,
 };
+CapturaPagoDto = { pedidoId, capturaUrl: string /* ≤ 20 000 */ };
 PagoConfirmadoDto = { pedidoId, codigo, cliente, metodo, totalCentimos };
 PagoResueltoDto = { pedidoId, codigo, estado: "confirmado" | "rechazado" };
 ```
 
 Reglas:
 
-- **Pendientes** = pedidos `recibido` con `pago.estado = por_confirmar`, del más antiguo al más nuevo (sin importar el día; un pago viejo sin resolver sigue apareciendo). La pantalla los consulta **cada 15 s**.
+- **Pendientes** = pedidos `recibido` con `pago.estado = por_confirmar`, del más antiguo al más nuevo (sin importar el día; un pago viejo sin resolver sigue apareciendo). La pantalla los consulta **cada 15 s**, paginados (`tamano` 12 en la pantalla, máximo 50) para no traer listas largas en cada sondeo.
 - **Confirmar** → `pago.estado = confirmado`: la etapa pasa a «Por preparar» y el pedido aparece en cocina. **Rechazar** → `pago.estado = rechazado`: el pedido sigue `recibido` (etapa «Pago rechazado») y **se avisa al cliente** (push o correo; lo envía el backend). El motivo es opcional y, si existe, debe poder mostrarse al cliente.
 - Solo se resuelve un pago pendiente: si ya fue resuelto (por otro administrador a la vez) o el pedido ya avanzó → 409 `CONFLICTO` («El pago ya fue resuelto por otra persona»). Pedido inexistente → 404; id inválido o motivo > 200 → 422.
 - Ambas acciones guardan **quién y cuándo** (`resueltoPorId`, `resueltoEn`) y el motivo de rechazo; son auditables y no se exponen en estas respuestas.
 - `GET /confirmados`: pedidos del `dia` (por defecto hoy en `America/Lima`) con `pago.estado = confirmado`, del código más nuevo al más antiguo.
-- `capturaUrl`: URL **firmada de corta duración** (o `null`). El frontend la muestra solo como `<img>` y solo acepta `https:`, `blob:` o `data:image/...`; hay que agregar el origen del backend a `img-src` de la CSP (SPEC 20).
+- **La captura no viaja en las listas** (SPEC 25 · rendimiento): `PagoPendienteDto` solo trae `tieneCaptura` y `PedidoAdminDto.pago` no trae captura. La imagen se pide con `GET /admin/pagos/{pedidoId}/captura` solo al abrir la ventana «Ver captura»; responde 404 si el pedido no existe, no tiene captura o el pago ya no está por confirmar, y 403 a cocinero y repartidor.
+- `capturaUrl`: URL **firmada de corta duración**. El frontend la muestra solo como `<img>` y solo acepta `https:`, `blob:` o `data:image/...`; hay que agregar el origen del backend a `img-src` de la CSP (SPEC 20).
 - **Cambio en la web del cliente**: necesita un endpoint para **reenviar la captura** de un pago rechazado (propuesta `POST /me/pedidos/{id}/comprobante`, multipart) que devuelva el pago a `por_confirmar`; entonces reaparece en `/admin/pagos/pendientes`.
 - El pago se revisa por monto y captura; no hay número de operación (P5 cerrado el 25-nov-2026). Pendiente de la spec: si el motivo debe ser obligatorio.
 
@@ -494,18 +499,30 @@ EntregaResueltaDto = { id, codigo, estado: "en_camino" | "entregado" };
 
 ### Repartidor (SPEC 15) — solo `repartidor`
 
-| Método | Ruta                                 | Entrada | Respuesta                |
-| ------ | ------------------------------------ | ------- | ------------------------ |
-| `GET`  | `/admin/mis-entregas`                | `?dia=` | `200 MisEntregasDto`     |
-| `POST` | `/admin/mis-entregas/{id}/entregado` | —       | `200 EntregaResueltaDto` |
+| Método | Ruta                                 | Entrada                 | Respuesta                |
+| ------ | ------------------------------------ | ----------------------- | ------------------------ |
+| `GET`  | `/admin/mis-entregas`                | `?dia=&pagina=&tamano=` | `200 MisEntregasDto`     |
+| `POST` | `/admin/mis-entregas/{id}/entregado` | —                       | `200 EntregaResueltaDto` |
 
 ```ts
-MisEntregasDto = { dia, porEntregar, entregadosHoy,
-  entregas: { id, codigo, estado: "en_camino", cliente: { nombre, telefono },
-              plato: string, direccion: string | null, referencia: string | null }[] }
+MisEntregasDto = {
+  dia,
+  porEntregar,
+  entregadosHoy,
+  entregas: PaginaDto<{
+    id;
+    codigo;
+    estado: "en_camino";
+    cliente: { nombre; telefono };
+    plato: string;
+    direccion: string | null;
+    referencia: string | null;
+  }>,
+};
 ```
 
 - Solo pedidos **asignados al repartidor de la sesión**. `entregas` lista únicamente los `en_camino`; `entregadosHoy` cuenta los `entregado` del día. Consulta cada **15 s**.
+- **Paginada (SPEC 25 · Rendimiento)**: `pagina` desde 1 y `tamano` 1–50 (por defecto 10). `porEntregar` y `entregadosHoy` son del día completo, no de la página. El admin pide de 10 en 10.
 - `marcarEntregado`: pedido de otro repartidor, sin repartidor o inexistente → **404** (no revela pedidos ajenos); si no está `en_camino` → 409 `TRANSICION_INVALIDA`. Guarda `usuarioId` y hora.
 - **El teléfono del cliente solo se muestra al repartidor asignado y mientras el pedido está en camino**; el frontend arma el enlace `tel:` solo si el número cumple `^\+?\d{6,15}$`.
 - No se implementa el «Cobrar» en efectivo del diseño (contradice «sin efectivo»).
@@ -524,7 +541,8 @@ ResumenDiaDto = { dia, pedidos, entregados, ventasCentimos,
   pagosPorConfirmar,
   porEstado: { estado: EtapaPedido, cantidad }[]   /* las 7 etapas, en orden, siempre */,
   porFranja: { franja: string, cantidad }[]        /* "Inmediata" + franjas activas + cualquier otra con pedidos */,
-  platosMasPedidos: { plato, cantidad }[]          /* máximo 4, de mayor a menor */ }
+  platosMasPedidos: { plato, cantidad }[]          /* máximo 4, de mayor a menor */,
+  contadores: ContadoresDto                         /* los mismos del menú, para no pedirlos aparte (SPEC 25) */ }
 ContadoresDto = { pagosPorConfirmar?: number, porPreparar?: number, listos?: number }
 ```
 
@@ -534,7 +552,8 @@ Reglas (las calcula el servidor):
 - `porEstado` va por **etapa** (§8) y siempre trae las 7; el frontend oculta «Pago rechazado» cuando es 0. Cada bloque enlaza a `/pedidos?estado=<etapa>`.
 - `porFranja`: «Inmediata» primero, luego las franjas **activas** de la configuración (§4) con cantidad 0 si nadie pidió, y cualquier otra franja con pedidos, ordenadas por hora (las horas de 1 a 7 cuentan como p. m.). `platosMasPedidos` desempata por nombre.
 - **Contadores del menú** (el frontend los consulta cada **15 s**): `administrador` → `pagosPorConfirmar` (todos los pagos pendientes, de cualquier día), `porPreparar` (etapa `por_preparar`, hoy) y `listos` (etapa `listo_para_entregar`, hoy); `cocinero` → solo `porPreparar`; `repartidor` → `{}`. Se usó la clave `listos` (la de la navegación) en lugar de `listosParaEntregar` que decía la spec.
-- Confirmar un pago o mover un pedido actualiza estos valores en ≤ 15 s (sondeo).
+- Confirmar un pago o mover un pedido actualiza estos valores en ≤ 15 s (sondeo). Además, el frontend vuelve a pedir `/admin/contadores` en cuanto termina cualquier mutación de pedidos (SPEC 25).
+- **`ResumenDiaDto.contadores`** (SPEC 25 · Rendimiento): el resumen trae los contadores del menú del administrador. En `/dashboard` el frontend no consulta `/admin/contadores` por separado: un solo pedido cada 15 s alimenta la pantalla y las insignias.
 - No se calcula el «promedio de kcal» del diseño.
 
 ## 14 · Cuenta propia — cerrada en mock (SPEC 21)
@@ -574,9 +593,9 @@ Reglas:
 
 Contrato: `src/api/entregas.contrato.ts`. Pantalla `/pedidos-asignados` (solo `administrador`), grupo «Entregas» del menú.
 
-| Método | Ruta                        | Entrada               | Respuesta                 | Roles           |
-| ------ | --------------------------- | --------------------- | ------------------------- | --------------- |
-| `GET`  | `/admin/entregas/asignados` | `?dia=&repartidorId=` | `200 PedidosAsignadosDto` | `administrador` |
+| Método | Ruta                        | Entrada                               | Respuesta                 | Roles           |
+| ------ | --------------------------- | ------------------------------------- | ------------------------- | --------------- |
+| `GET`  | `/admin/entregas/asignados` | `?dia=&repartidorId=&pagina=&tamano=` | `200 PedidosAsignadosDto` | `administrador` |
 
 ```ts
 PedidoAsignadoDto = {
@@ -591,7 +610,7 @@ ResumenRepartidorDto = { id, nombre, enCamino: number, entregados: number };
 PedidosAsignadosDto = {
   dia, enCamino, entregados,
   repartidores: ResumenRepartidorDto[],
-  pedidos: PedidoAsignadoDto[],
+  pedidos: PaginaDto<PedidoAsignadoDto>,
 };
 ```
 
@@ -599,6 +618,26 @@ Reglas:
 
 - `dia` por defecto es hoy en `America/Lima`. Solo pedidos del día con `repartidor` y estado `en_camino` o `entregado`, del más reciente al más antiguo por `asignadoEn`.
 - `repartidorId` filtra `pedidos`, `enCamino` y `entregados`; `repartidores` siempre resume a todos (repartidores activos y los inactivos que tengan pedidos ese día), ordenados por nombre. La pantalla lo usa para los chips con su cantidad.
+- **Paginada (SPEC 25 · Rendimiento)**: `pagina` desde 1 y `tamano` 1–50 (por defecto 10). Solo `pedidos` se pagina; `enCamino`, `entregados` y `repartidores` se calculan sobre todo el día (con el filtro de repartidor cuando aplica). El admin pide de 10 en 10 y vuelve a la página 1 al cambiar de repartidor.
 - `asignadoEn` / `entregadoEn` salen de `historialEstados`. La pantalla consulta cada **15 s**.
 - Errores: sin sesión 401; cocinero o repartidor 403 `SIN_PERMISO`; `dia` o `repartidorId` inválidos 422 `VALIDACION`. Un `repartidorId` válido sin pedidos devuelve `pedidos: []`.
 - Al pulsar el código del pedido se abre una **ventana** con el detalle (alergias, notas, plato y carbohidrato en g, bebida en ml, ensalada en g, cubiertos, entrega, repartidor, pago y total) que se carga con `GET /admin/pedidos/{id}` (§8). No se navega a otra pantalla.
+
+## 16 · Rendimiento — requisitos para el backend (SPEC 25)
+
+El frontend ya pagina las listas largas, no pide capturas en las listas, hace actualizaciones optimistas y corta cada petición a los 10 s (`shared/infraestructura/http/cliente-http.ts`). El backend debe acompañar con:
+
+- **Paginación** `?pagina=&tamano=` (1–50, por defecto 10) y respuesta `PaginaDto<T>` en pagos pendientes (§9), mis entregas (§12) y pedidos asignados (§15), además de las que ya existían.
+- **Capturas fuera de las listas**: solo `GET /admin/pagos/{pedidoId}/captura` devuelve la URL firmada (§9).
+- **Seleccionar solo las columnas** que pide cada DTO (las listas no deben leer capturas, historial ni direcciones si el DTO no las trae).
+- **Consultas sin N+1**: joins o carga por lotes para pedido + cliente + plato + repartidor.
+- **Índices** para las consultas más comunes: pedidos por `(usuario, fecha)`, pedidos por `(estado, fecha)` y por `(repartidor_id, fecha)`, notificaciones por `(usuario, leida)`.
+- **Cola de trabajos** para tareas lentas: notificaciones al cliente, generación de etiquetas y validación de comprobantes. Las respuestas HTTP no esperan a esas tareas.
+- **Caché (Redis)** de menú del día, configuración y datos del proveedor, con invalidación al escribir (`PUT /admin/configuracion/*`, cambios del menú del día).
+- **Pool de conexiones** a la base de datos y servidor en la **misma región** que la base.
+- **Varias instancias sin estado** detrás de un balanceador: la sesión viaja en la cookie, nada en memoria del proceso.
+- **CDN** para `/_next/static` (ya sale `immutable`) y `/images` (`Cache-Control: public, max-age=86400, stale-while-revalidate=604800`). El admin acepta `URL_CDN` (variable de servidor) como `assetPrefix`.
+- **Brotli** en el proxy o la CDN (Next deja `compress` en gzip por defecto).
+- **Timeouts** hacia APIs externas (Google, geocodificación) y en cada consulta a la base.
+- **OpenTelemetry** con trazas de las peticiones lentas (p95 > 500 ms).
+- **Métricas de usuarios reales**: endpoint que reciba `POST` con `{ nombre, valor, id, calificacion, ruta }` (Web Vitals, `navigator.sendBeacon`, `Content-Type: application/json`). El frontend lo usa si existe `NEXT_PUBLIC_URL_METRICAS`.

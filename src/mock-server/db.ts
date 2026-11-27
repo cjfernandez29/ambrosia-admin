@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  LONGITUD_MAXIMA_CAPTURA,
   LONGITUD_MAXIMA_CORREO,
   MAXIMO_CATEGORIAS,
   MAXIMO_PLATOS_POR_SECCION,
@@ -52,6 +53,7 @@ export const esquemaClienteDb = esquemaClienteFichaDto.omit({ imc: true }).exten
 
 export const esquemaPedidoDb = esquemaPedidoAdminDto.extend({
   pago: esquemaPagoPedidoDto.extend({
+    capturaUrl: z.string().max(LONGITUD_MAXIMA_CAPTURA).nullable(),
     resueltoPorId: esquemaId.nullable(),
     resueltoEn: esquemaFechaIso.nullable(),
     motivoRechazo: z.string().max(200).nullable(),

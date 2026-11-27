@@ -1,13 +1,12 @@
 "use client";
 
 import Box from "@mui/material/Box";
-import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
+import { ReceiptText } from "lucide-react";
 import { BotonPrincipal, BotonSecundario, Tarjeta } from "@/shared/componentes";
 import { formatearPrecio } from "@/shared/utils/currency";
 import { formatearHoraLima } from "@/shared/utils/dates";
-import { colores, radios } from "@/styles";
-import { esCapturaSegura, type PagoPendiente } from "../dominio/pago";
+import type { PagoPendiente } from "../dominio/pago";
 import { textosPagos } from "./pagos.textos";
 
 const textos = textosPagos.tarjeta;
@@ -58,28 +57,13 @@ export function TarjetaPagoPendiente({
             <Typography variant="etiquetaAdmin" component="p">
               {textos.capturaEtiqueta}
             </Typography>
-            {esCapturaSegura(pago.capturaUrl) ? (
-              <ButtonBase
-                onClick={alAmpliar}
-                aria-label={textos.ampliar(pago.codigo)}
-                sx={{
-                  justifySelf: "start",
-                  borderRadius: `${radios.tarjeta}px`,
-                  overflow: "hidden",
-                  border: `1px solid ${colores.borde}`,
-                  "&.Mui-focusVisible": {
-                    outline: `3px solid ${colores.verdeHoja}`,
-                    outlineOffset: 2,
-                  },
-                }}
-              >
-                <Box
-                  component="img"
-                  src={pago.capturaUrl}
-                  alt={textos.altCaptura(pago.codigo)}
-                  sx={{ display: "block", width: 120, height: 160, objectFit: "cover" }}
-                />
-              </ButtonBase>
+            {pago.tieneCaptura ? (
+              <BotonSecundario icono={ReceiptText} onClick={alAmpliar}>
+                {textos.verCaptura}
+                <Box component="span" sx={visualmenteOculto}>
+                  {` ${pago.codigo}`}
+                </Box>
+              </BotonSecundario>
             ) : (
               <Typography variant="cuerpo" component="p">
                 {textos.sinCaptura}

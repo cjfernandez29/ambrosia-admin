@@ -1,6 +1,13 @@
 "use client";
 
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useEffect } from "react";
 import { listarClientes } from "../../aplicacion/listar-clientes";
 import { listarComentariosCliente } from "../../aplicacion/listar-comentarios-cliente";
 import { listarHistorialCliente } from "../../aplicacion/listar-historial-cliente";
@@ -43,11 +50,22 @@ export function useHistorialCliente(id: string) {
   });
 }
 
-export function useComentariosCliente(id: string) {
-  return useInfiniteQuery({
+function opcionesComentarios(id: string) {
+  return infiniteQueryOptions({
     queryKey: clavesClientes.comentarios(id),
     queryFn: ({ pageParam }) => listarComentariosCliente(repositorio, id, pageParam),
     initialPageParam: 1,
     getNextPageParam: (ultima) => (tieneMasPaginas(ultima) ? ultima.pagina + 1 : undefined),
   });
+}
+
+export function useComentariosCliente(id: string) {
+  return useInfiniteQuery(opcionesComentarios(id));
+}
+
+export function usePrecargarComentariosCliente(id: string) {
+  const clienteConsultas = useQueryClient();
+  useEffect(() => {
+    void clienteConsultas.prefetchInfiniteQuery(opcionesComentarios(id));
+  }, [clienteConsultas, id]);
 }

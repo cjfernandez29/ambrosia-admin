@@ -4,6 +4,7 @@ import type { RepositorioPedidosAsignados } from "../dominio/repositorio-pedidos
 export async function listarPedidosAsignados(
   repositorio: RepositorioPedidosAsignados,
   filtro: FiltroPedidosAsignados,
+  pagina = 1,
 ): Promise<PedidosAsignados> {
-  return repositorio.listar(filtro);
+  return repositorio.listar(filtro, Math.max(1, Math.floor(pagina)));
 }

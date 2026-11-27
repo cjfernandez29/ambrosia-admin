@@ -1,9 +1,9 @@
 "use client";
 
 import Box from "@mui/material/Box";
-import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import { Truck } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import {
   ContenedorPantalla,
@@ -11,13 +11,18 @@ import {
   EstadoError,
   EstadoVacio,
 } from "@/shared/componentes";
+import { useMontadaAlAbrir } from "@/shared/hooks";
 import type { PedidoListo } from "../dominio/entrega";
 import { textosEntregas } from "./entregas.textos";
 import { useAccionesAsignar, usePedidosListos } from "./hooks/use-asignar-entregas";
 import { TarjetaPedidoListo } from "./tarjeta-pedido-listo";
-import { VentanaAsignarRepartidor } from "./ventana-asignar-repartidor";
+import { EsqueletoEntregas } from "./esqueleto-entregas";
 
 const textos = textosEntregas.asignar;
+
+const VentanaAsignarRepartidor = dynamic(() =>
+  import("./ventana-asignar-repartidor").then((modulo) => modulo.VentanaAsignarRepartidor),
+);
 
 export function PantallaAsignarEntregas() {
   const consulta = usePedidosListos();
@@ -25,6 +30,7 @@ export function PantallaAsignarEntregas() {
   const [paraAsignar, setParaAsignar] = useState<PedidoListo | null>(null);
   const pedidos = consulta.data ?? [];
   const ocupado = entregaDirecta.isPending || asignar.isPending;
+  const ventanaMontada = useMontadaAlAbrir(paraAsignar !== null);
 
   return (
     <ContenedorPantalla>
@@ -38,9 +44,7 @@ export function PantallaAsignarEntregas() {
             {consulta.data ? textos.contador(pedidos.length) : ""}
           </Typography>
         </Box>
-        {consulta.isPending ? (
-          <Skeleton variant="rounded" height={260} role="status" aria-label={textos.cargando} />
-        ) : null}
+        {consulta.isPending ? <EsqueletoEntregas etiqueta={textos.cargando} /> : null}
         {consulta.isError ? (
           <EstadoError
             titulo={textos.errorCarga.titulo}
@@ -77,23 +81,25 @@ export function PantallaAsignarEntregas() {
           </Box>
         ) : null}
       </Box>
-      <VentanaAsignarRepartidor
-        key={paraAsignar?.id ?? "ninguno"}
-        pedido={paraAsignar}
-        asignando={asignar.isPending}
-        alCancelar={() => setParaAsignar(null)}
-        alAsignar={(repartidor) => {
-          if (!paraAsignar) return;
-          asignar.mutate(
-            {
-              pedidoId: paraAsignar.id,
-              repartidorId: repartidor.id,
-              repartidor: repartidor.nombre,
-            },
-            { onSettled: () => setParaAsignar(null) },
-          );
-        }}
-      />
+      {ventanaMontada ? (
+        <VentanaAsignarRepartidor
+          key={paraAsignar?.id ?? "ninguno"}
+          pedido={paraAsignar}
+          asignando={asignar.isPending}
+          alCancelar={() => setParaAsignar(null)}
+          alAsignar={(repartidor) => {
+            if (!paraAsignar) return;
+            asignar.mutate(
+              {
+                pedidoId: paraAsignar.id,
+                repartidorId: repartidor.id,
+                repartidor: repartidor.nombre,
+              },
+              { onSettled: () => setParaAsignar(null) },
+            );
+          }}
+        />
+      ) : null}
     </ContenedorPantalla>
   );
 }

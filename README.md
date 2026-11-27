@@ -31,6 +31,8 @@ Se abre en `http://localhost:3005`. Mientras no exista el backend se usan **dato
 | `NEXT_PUBLIC_RETRASO_MOCK_MS` | `0` a `5000`                                             | `300`       | Retraso simulado de los adaptadores mock, en milisegundos.            |
 | `NEXT_PUBLIC_ESCENARIO_MOCK`  | `demo`                                                   | `demo`      | Estado inicial del servidor mock.                                     |
 | `NEXT_PUBLIC_URL_API`         | URL `https` (o `http://localhost` en desarrollo) o vacía | vacía       | URL base del backend. Obligatoria con `NEXT_PUBLIC_USAR_MOCKS=false`. |
+| `NEXT_PUBLIC_URL_METRICAS`    | URL `https` o vacía                                      | vacía       | Destino de las Web Vitals (`sendBeacon`). Vacía = no se envía nada.   |
+| `URL_CDN`                     | URL `https` o vacía (solo servidor)                      | vacía       | `assetPrefix` de Next para servir `/_next/static` desde una CDN.     |
 
 No hay secretos en variables `NEXT_PUBLIC_*`.
 
@@ -96,8 +98,18 @@ pnpm test
 pnpm test:vigilar
 pnpm test:cobertura  # ≥ 90 % en dominio, aplicación, shared/utils, api y mock-server
 pnpm verificar       # typecheck + lint + test
+pnpm analizar        # build con webpack y reporte de @next/bundle-analyzer
 pnpm audit
 ```
+
+## Rendimiento: pruebas en celular y redes lentas
+
+- **Lighthouse móvil**: `pnpm build && pnpm start`, abrir Chrome DevTools → Lighthouse → «Mobile» → «Performance» en `/cocina`, `/pagos` y `/dashboard`.
+- **Red y CPU lentas**: DevTools → Network «Slow 4G» y Performance → CPU «4× slowdown». Cada pantalla debe mostrar su esqueleto con la forma final, sin saltos de diseño.
+- **Celular real**: `pnpm dev` y abrir `http://<IP-de-tu-PC>:3005` desde un celular en la misma red. La IP debe estar en `allowedDevOrigins` de `next.config.ts`.
+- **Cabeceras e imágenes**: en Network, `/images/logo/*` debe traer `Cache-Control: public, max-age=86400, stale-while-revalidate=604800` y las imágenes de `next/image` se sirven como `image/avif`.
+- **Tamaño de los chunks**: `pnpm analizar` abre el reporte del bundle; compara antes y después de cada cambio grande.
+- Los resultados se anotan en `specs/25-rendimiento.md` §13.
 
 ## Seguridad en resumen
 

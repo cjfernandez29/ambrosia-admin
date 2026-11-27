@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { esquemaDiaIso, esquemaFechaIso, esquemaId } from "./comun.contrato";
+import {
+  esquemaConsultaPagina,
+  esquemaDiaIso,
+  esquemaFechaIso,
+  esquemaId,
+  esquemaPaginaDe,
+} from "./comun.contrato";
 import { esquemaTelefonoDto, esquemaTipoEntregaDto } from "./pedidos-admin.contrato";
 
 const esquemaCodigo = z.string().regex(/^AM-\d{4,}$/);
@@ -50,10 +56,12 @@ export const esquemaMisEntregasDto = z.object({
   dia: esquemaDiaIso,
   porEntregar: z.number().int().min(0),
   entregadosHoy: z.number().int().min(0),
-  entregas: z.array(esquemaEntregaRepartidorDto).max(200),
+  entregas: esquemaPaginaDe(esquemaEntregaRepartidorDto),
 });
 
-export const esquemaConsultaMisEntregasDto = z.object({ dia: esquemaDiaIso.optional() });
+export const esquemaConsultaMisEntregasDto = esquemaConsultaPagina.extend({
+  dia: esquemaDiaIso.optional(),
+});
 
 export type PedidoListoDto = z.infer<typeof esquemaPedidoListoDto>;
 export type RepartidorDto = z.infer<typeof esquemaRepartidorDto>;
@@ -61,8 +69,9 @@ export type AsignarRepartidorDto = z.input<typeof esquemaAsignarRepartidorDto>;
 export type EntregaResueltaDto = z.infer<typeof esquemaEntregaResueltaDto>;
 export type EntregaRepartidorDto = z.infer<typeof esquemaEntregaRepartidorDto>;
 export type MisEntregasDto = z.infer<typeof esquemaMisEntregasDto>;
+export type ConsultaMisEntregasDto = z.input<typeof esquemaConsultaMisEntregasDto>;
 
-export const esquemaConsultaPedidosAsignadosDto = z.object({
+export const esquemaConsultaPedidosAsignadosDto = esquemaConsultaPagina.extend({
   dia: esquemaDiaIso.optional(),
   repartidorId: esquemaId.optional(),
 });
@@ -90,7 +99,7 @@ export const esquemaPedidosAsignadosDto = z.object({
   enCamino: z.number().int().min(0),
   entregados: z.number().int().min(0),
   repartidores: z.array(esquemaResumenRepartidorDto).max(100),
-  pedidos: z.array(esquemaPedidoAsignadoDto).max(500),
+  pedidos: esquemaPaginaDe(esquemaPedidoAsignadoDto),
 });
 
 export type ConsultaPedidosAsignadosDto = z.input<typeof esquemaConsultaPedidosAsignadosDto>;

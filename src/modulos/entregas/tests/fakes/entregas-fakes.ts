@@ -49,17 +49,22 @@ export function crearMisEntregasDePrueba(): MisEntregas {
     dia: "2026-11-21",
     porEntregar: 1,
     entregadosHoy: 0,
-    entregas: [
-      {
-        id: "pedido-1",
-        codigo: "AM-0001",
-        estado: "en_camino",
-        cliente: { nombre: "Ana Prueba", telefono: "+51987000000" },
-        plato: "Seco de pollo",
-        direccion: "Av. Balta 1",
-        referencia: null,
-      },
-    ],
+    entregas: {
+      total: 1,
+      pagina: 1,
+      tamano: 10,
+      items: [
+        {
+          id: "pedido-1",
+          codigo: "AM-0001",
+          estado: "en_camino",
+          cliente: { nombre: "Ana Prueba", telefono: "+51987000000" },
+          plato: "Seco de pollo",
+          direccion: "Av. Balta 1",
+          referencia: null,
+        },
+      ],
+    },
   };
 }
 
@@ -70,8 +75,8 @@ export interface RepositorioMisEntregasFake extends RepositorioMisEntregas {
 export function crearRepositorioMisEntregasFake(): RepositorioMisEntregasFake {
   const fake: RepositorioMisEntregasFake = {
     llamadas: [],
-    async obtener() {
-      fake.llamadas.push("obtener");
+    async obtener(pagina) {
+      fake.llamadas.push(`obtener:${pagina}`);
       return crearMisEntregasDePrueba();
     },
     async marcarEntregado(id) {

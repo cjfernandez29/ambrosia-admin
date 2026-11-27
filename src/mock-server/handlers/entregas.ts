@@ -15,7 +15,7 @@ import {
 import { leerDb, type PedidoDb } from "../db";
 import { calcularEtapa } from "../reglas/estados-pedido";
 import { exigirRepartidorDelPedido, exigirRol } from "../reglas/permisos";
-import { ahora, validarEntrada } from "../utils";
+import { ahora, paginar, validarEntrada } from "../utils";
 import { buscarPedido, diaDe, reemplazarPedido } from "./pedidos";
 
 const ROL_ADMINISTRADOR = ["administrador"] as const;
@@ -113,7 +113,7 @@ export const handlerEntregas = {
       enCamino: pedidos.filter((pedido) => pedido.estado === "en_camino").length,
       entregados: pedidos.filter((pedido) => pedido.estado === "entregado").length,
       repartidores,
-      pedidos,
+      pedidos: paginar(pedidos, consulta.pagina, consulta.tamano),
     };
   },
 
@@ -175,8 +175,8 @@ export const handlerEntregas = {
   misEntregas(entrada: unknown): MisEntregasDto {
     const db = leerDb();
     const usuario = exigirRol(db, ROL_REPARTIDOR);
-    const { dia: diaEntrada } = validarEntrada(esquemaConsultaMisEntregasDto, entrada ?? {});
-    const dia = diaDe(diaEntrada);
+    const consulta = validarEntrada(esquemaConsultaMisEntregasDto, entrada ?? {});
+    const dia = diaDe(consulta.dia);
     const propios = db.pedidos.filter(
       (pedido) => pedido.dia === dia && pedido.repartidor?.id === usuario.id,
     );
@@ -185,17 +185,21 @@ export const handlerEntregas = {
       dia,
       porEntregar: enCamino.length,
       entregadosHoy: propios.filter((pedido) => pedido.estado === "entregado").length,
-      entregas: enCamino
-        .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn))
-        .map((pedido) => ({
-          id: pedido.id,
-          codigo: pedido.codigo,
-          estado: "en_camino" as const,
-          cliente: { nombre: pedido.cliente.nombre, telefono: pedido.cliente.telefono },
-          plato: pedido.plato.nombre,
-          direccion: pedido.direccion,
-          referencia: pedido.referencia,
-        })),
+      entregas: paginar(
+        enCamino
+          .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn))
+          .map((pedido) => ({
+            id: pedido.id,
+            codigo: pedido.codigo,
+            estado: "en_camino" as const,
+            cliente: { nombre: pedido.cliente.nombre, telefono: pedido.cliente.telefono },
+            plato: pedido.plato.nombre,
+            direccion: pedido.direccion,
+            referencia: pedido.referencia,
+          })),
+        consulta.pagina,
+        consulta.tamano,
+      ),
     };
   },
 

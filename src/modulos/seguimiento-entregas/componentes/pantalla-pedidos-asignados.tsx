@@ -2,7 +2,6 @@
 
 import Box from "@mui/material/Box";
 import Link from "@mui/material/Link";
-import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import { CircleCheck, ClipboardCheck, Truck } from "lucide-react";
 import { useState } from "react";
@@ -21,10 +20,15 @@ import {
 } from "@/shared/componentes";
 import { formatearHoraLima } from "@/shared/utils/dates";
 import { colores } from "@/styles";
-import { TODOS_LOS_REPARTIDORES, type PedidoAsignado } from "../dominio/pedido-asignado";
+import {
+  TAMANO_PAGINA_ASIGNADOS,
+  TODOS_LOS_REPARTIDORES,
+  type PedidoAsignado,
+} from "../dominio/pedido-asignado";
 import { useFiltroPedidosAsignados } from "./hooks/use-filtro-pedidos-asignados";
 import { usePedidosAsignados } from "./hooks/use-pedidos-asignados";
 import { textosSeguimientoEntregas } from "./seguimiento-entregas.textos";
+import { EsqueletoPedidosAsignados } from "./esqueleto-pedidos-asignados";
 
 const textos = textosSeguimientoEntregas;
 const titulos = textos.tabla.columnas;
@@ -94,7 +98,12 @@ function crearColumnas(
 
 export function PantallaPedidosAsignados() {
   const { filtro, cambiar } = useFiltroPedidosAsignados();
-  const consulta = usePedidosAsignados(filtro);
+  const [paginaElegida, setPaginaElegida] = useState({
+    repartidorId: filtro.repartidorId,
+    pagina: 1,
+  });
+  const pagina = paginaElegida.repartidorId === filtro.repartidorId ? paginaElegida.pagina : 1;
+  const consulta = usePedidosAsignados(filtro, pagina);
   const datos = consulta.data;
   const [pedidoAbierto, setPedidoAbierto] = useState<PedidoAsignado | null>(null);
   const columnas = crearColumnas(setPedidoAbierto);
@@ -116,9 +125,7 @@ export function PantallaPedidosAsignados() {
   return (
     <ContenedorPantalla>
       <EncabezadoConFecha titulo={textos.titulo} descripcion={textos.descripcion} />
-      {consulta.isPending ? (
-        <Skeleton variant="rounded" height={420} role="status" aria-label={textos.cargando} />
-      ) : null}
+      {consulta.isPending ? <EsqueletoPedidosAsignados etiqueta={textos.cargando} /> : null}
       {consulta.isError ? (
         <EstadoError
           titulo={textos.errorCarga.titulo}
@@ -163,9 +170,17 @@ export function PantallaPedidosAsignados() {
               <TablaPaginada
                 titulo={textos.tabla.titulo}
                 columnas={columnas}
-                filas={datos.pedidos}
+                filas={datos.pedidos.items}
                 claveFila={(fila) => fila.id}
                 textoVacio={textos.vacio}
+                paginacion={{
+                  total: datos.pedidos.total,
+                  porPagina: TAMANO_PAGINA_ASIGNADOS,
+                  pagina: datos.pedidos.pagina,
+                  unidad: textos.tabla.unidad,
+                  onCambiar: (siguiente) =>
+                    setPaginaElegida({ repartidorId: filtro.repartidorId, pagina: siguiente }),
+                }}
               />
             </>
           )}

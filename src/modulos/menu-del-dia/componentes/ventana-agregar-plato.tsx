@@ -5,7 +5,13 @@ import Typography from "@mui/material/Typography";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { usePlatosDelCatalogo } from "@/modulos/platos";
-import { BotonSecundario, Buscador, Cargando, EstadoError, Ventana } from "@/shared/componentes";
+import {
+  BotonSecundario,
+  Buscador,
+  EsqueletoTarjeta,
+  EstadoError,
+  Ventana,
+} from "@/shared/componentes";
 import { useValorDiferido } from "@/shared/hooks";
 import { formatearPrecio } from "@/shared/utils/currency";
 import { colores } from "@/styles";
@@ -47,7 +53,7 @@ export function VentanaAgregarPlato({
           valor={busqueda}
           onCambiar={setBusqueda}
         />
-        {catalogo.isPending ? <Cargando etiqueta={textos.cargando} /> : null}
+        {catalogo.isPending ? <EsqueletoTarjeta etiqueta={textos.cargando} conTitulo={false} lineas={5} /> : null}
         {catalogo.isError ? (
           <EstadoError texto={textos.error} alReintentar={() => void catalogo.refetch()} />
         ) : null}

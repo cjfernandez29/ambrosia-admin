@@ -4,23 +4,21 @@ import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import { LogoAmbrosia } from "@/shared/componentes";
 import NextLink from "next/link";
-import { colores, espacios } from "@/styles";
+import { colores, consultaMenuLateralFijo, espacios } from "@/styles";
 import { BotonCerrarSesion } from "./boton-cerrar-sesion";
 import { ListaSecciones } from "./lista-secciones";
 import { textosNavegacion } from "./navegacion.textos";
-import type { ContadoresMenu, IdSeccion, SeccionNavegacion } from "./secciones-navegacion";
+import type { IdSeccion, SeccionNavegacion } from "./secciones-navegacion";
 
 export interface PropsMenuLateral {
   secciones: readonly SeccionNavegacion[];
   seccionActiva: IdSeccion | null;
-  contadores: ContadoresMenu | null;
   rutaInicial: string;
 }
 
 export function MenuLateral({
   secciones,
   seccionActiva,
-  contadores,
   rutaInicial,
 }: PropsMenuLateral) {
   return (
@@ -28,6 +26,8 @@ export function MenuLateral({
       component="aside"
       data-testid="menu-lateral"
       sx={{
+        display: "none",
+        [consultaMenuLateralFijo]: { display: "block" },
         position: "sticky",
         top: 0,
         width: espacios.anchos.menuLateralAdmin,
@@ -51,7 +51,6 @@ export function MenuLateral({
           <ListaSecciones
             secciones={secciones}
             seccionActiva={seccionActiva}
-            contadores={contadores}
           />
           <BotonCerrarSesion />
         </Stack>

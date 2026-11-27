@@ -56,6 +56,13 @@ export function accionesParaMover(origen: EtapaCocina, destino: EtapaCocina): Ac
   return acciones;
 }
 
+export function etapaTrasAcciones(etapa: EtapaCocina, acciones: readonly AccionCocina[]): EtapaCocina {
+  return acciones.reduce<EtapaCocina>(
+    (actual, accion) => (accion === "empezar" ? "en_cocina" : "listo_para_entregar"),
+    etapa,
+  );
+}
+
 export function puedeMoverse(etapa: EtapaCocina): boolean {
   return accionSiguiente(etapa) !== null;
 }

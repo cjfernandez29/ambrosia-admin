@@ -1,7 +1,6 @@
 "use client";
 
 import Box from "@mui/material/Box";
-import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import { UserX } from "lucide-react";
 import {
@@ -20,8 +19,9 @@ import { formatearFechaCorta } from "@/shared/utils/dates";
 import { calcularIniciales } from "@/shared/utils/initials";
 import type { ClienteFicha } from "../dominio/cliente";
 import { textosClientes } from "./clientes.textos";
-import { useCliente } from "./hooks/use-clientes";
+import { useCliente, usePrecargarComentariosCliente } from "./hooks/use-clientes";
 import { PestanasFicha } from "./pestanas-ficha";
+import { EsqueletoFichaCliente } from "./esqueleto-ficha-cliente";
 
 const textos = textosClientes.ficha;
 
@@ -131,6 +131,7 @@ function ContenidoFicha({ cliente }: { cliente: ClienteFicha }) {
 
 export function PantallaFichaCliente({ id }: { id: string }) {
   const consulta = useCliente(id);
+  usePrecargarComentariosCliente(id);
 
   return (
     <ContenedorPantalla>
@@ -138,7 +139,7 @@ export function PantallaFichaCliente({ id }: { id: string }) {
         <BotonVolver href={RUTAS.clientes}>{textos.volver}</BotonVolver>
       </Box>
       {consulta.isPending ? (
-        <Skeleton variant="rounded" height={420} role="status" aria-label={textos.cargando} />
+        <EsqueletoFichaCliente etiqueta={textos.cargando} />
       ) : null}
       {consulta.error instanceof ErrorNoEncontrado ? (
         <EstadoVacio

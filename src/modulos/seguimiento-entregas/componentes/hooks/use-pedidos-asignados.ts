@@ -5,14 +5,14 @@ import { listarPedidosAsignados } from "../../aplicacion/listar-pedidos-asignado
 import { INTERVALO_SONDEO_MS, type FiltroPedidosAsignados } from "../../dominio/pedido-asignado";
 import { repositorioPedidosAsignados } from "./repositorios";
 
-export function clavePedidosAsignados(filtro: FiltroPedidosAsignados) {
-  return ["pedidos", "asignados", filtro.repartidorId ?? "todos"] as const;
+export function clavePedidosAsignados(filtro: FiltroPedidosAsignados, pagina: number) {
+  return ["pedidos", "asignados", filtro.repartidorId ?? "todos", pagina] as const;
 }
 
-export function usePedidosAsignados(filtro: FiltroPedidosAsignados) {
+export function usePedidosAsignados(filtro: FiltroPedidosAsignados, pagina: number) {
   return useQuery({
-    queryKey: clavePedidosAsignados(filtro),
-    queryFn: () => listarPedidosAsignados(repositorioPedidosAsignados, filtro),
+    queryKey: clavePedidosAsignados(filtro, pagina),
+    queryFn: () => listarPedidosAsignados(repositorioPedidosAsignados, filtro, pagina),
     placeholderData: keepPreviousData,
     refetchInterval: INTERVALO_SONDEO_MS,
     refetchIntervalInBackground: false,

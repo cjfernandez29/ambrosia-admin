@@ -108,7 +108,6 @@ describe("handlerPedidos", () => {
     it("no expone datos internos del pago", () => {
       const pedido = pedidos.obtener("pedido-am-0420");
       expect(Object.keys(pedido.pago).sort()).toEqual([
-        "capturaUrl",
         "estado",
         "metodo",
         "montoCentimos",

@@ -10,7 +10,7 @@ export function crearPagoPendienteDePrueba(cambios: Partial<PagoPendiente> = {})
     plato: "Seco de pollo",
     metodo: "yape",
     montoCentimos: 1790,
-    capturaUrl: null,
+    tieneCaptura: false,
     ...cambios,
   };
 }
@@ -22,9 +22,13 @@ export interface RepositorioPagosFake extends RepositorioPagos {
 export function crearRepositorioPagosFake(): RepositorioPagosFake {
   const fake: RepositorioPagosFake = {
     llamadas: [],
-    async pendientes() {
-      fake.llamadas.push("pendientes");
-      return [crearPagoPendienteDePrueba()];
+    async pendientes(pagina) {
+      fake.llamadas.push(`pendientes:${pagina}`);
+      return { items: [crearPagoPendienteDePrueba()], total: 1, pagina, tamano: 12 };
+    },
+    async captura(id) {
+      fake.llamadas.push(`captura:${id}`);
+      return "data:image/png;base64,AAAA";
     },
     async confirmar(id) {
       fake.llamadas.push(`confirmar:${id}`);

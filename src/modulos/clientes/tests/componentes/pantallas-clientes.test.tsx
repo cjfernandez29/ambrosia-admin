@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { crearErrorApi } from "@/api";
 import { reiniciarServidorMock, servidorMock } from "@/mock-server";
 import { renderizarConProveedores } from "@/shared/tests/setup/render-with-providers";
 import { restaurarAncho, simularAncho } from "@/shared/tests/setup/simular-ancho";
@@ -110,6 +111,16 @@ describe("pantallas de clientes", () => {
       expect(await screen.findByText(textos.ficha.sinComentarios)).toBeInTheDocument();
       await usuario.click(screen.getByRole("tab", { name: textos.ficha.historial }));
       expect(await screen.findByText(textos.ficha.sinHistorial)).toBeInTheDocument();
+    });
+
+    it("pide los comentarios con el id de la ruta sin esperar la ficha", async () => {
+      const comentarios = vi.spyOn(servidorMock.clientes, "comentarios");
+      vi.spyOn(servidorMock.clientes, "obtener").mockImplementation(() => {
+        throw crearErrorApi("INTERNO", "Falla de prueba.");
+      });
+      renderizarConProveedores(<PantallaFichaCliente id="cliente-valeria-rojas" />);
+      await waitFor(() => expect(comentarios).toHaveBeenCalled());
+      expect(comentarios.mock.calls[0]?.[0]).toBe("cliente-valeria-rojas");
     });
 
     it("un cliente inexistente muestra «no encontramos» y el botón para volver", async () => {

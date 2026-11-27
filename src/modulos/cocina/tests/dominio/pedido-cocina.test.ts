@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   accionSiguiente,
   accionesParaMover,
+  etapaTrasAcciones,
   agruparPorEtapa,
   puedeMoverse,
   filtrarPorFranja,
@@ -23,6 +24,9 @@ describe("dominio de cocina", () => {
     expect(accionesParaMover("en_cocina", "por_preparar")).toEqual([]);
     expect(accionesParaMover("listo_para_entregar", "en_cocina")).toEqual([]);
     expect(accionesParaMover("en_cocina", "en_cocina")).toEqual([]);
+    expect(etapaTrasAcciones("por_preparar", ["empezar"])).toBe("en_cocina");
+    expect(etapaTrasAcciones("por_preparar", ["empezar", "listo"])).toBe("listo_para_entregar");
+    expect(etapaTrasAcciones("en_cocina", [])).toBe("en_cocina");
     expect(puedeMoverse("por_preparar")).toBe(true);
     expect(puedeMoverse("listo_para_entregar")).toBe(false);
   });

@@ -1,8 +1,8 @@
 "use client";
 
 import Box from "@mui/material/Box";
-import Skeleton from "@mui/material/Skeleton";
 import { ChefHat } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import {
   ContenedorPantalla,
@@ -13,13 +13,18 @@ import {
   GrupoChips,
   type OpcionFiltro,
 } from "@/shared/componentes";
+import { useMontadaAlAbrir } from "@/shared/hooks";
 import { FRANJA_INMEDIATA, filtrarPorFranja, franjasDe } from "../dominio/pedido-cocina";
 import { textosCocina } from "./cocina.textos";
 import { useAccionesCocina } from "./hooks/use-acciones-cocina";
 import { usePedidosCocina } from "./hooks/use-pedidos-cocina";
-import { VentanaEtiqueta } from "./ventana-etiqueta";
 import { VistaKanban } from "./vista-kanban";
-import { VistaTabla } from "./vista-tabla";
+import { EsqueletoCocina } from "./esqueleto-cocina";
+
+const VistaTabla = dynamic(() => import("./vista-tabla").then((modulo) => modulo.VistaTabla));
+const VentanaEtiqueta = dynamic(() =>
+  import("./ventana-etiqueta").then((modulo) => modulo.VentanaEtiqueta),
+);
 
 const textos = textosCocina;
 const TODAS = "todas";
@@ -32,6 +37,7 @@ export function PantallaCocina() {
   const [vista, setVista] = useState<Vista>("kanban");
   const [franja, setFranja] = useState<string>(TODAS);
   const [etiquetaDe, setEtiquetaDe] = useState<string | null>(null);
+  const etiquetaMontada = useMontadaAlAbrir(etiquetaDe !== null);
 
   const pedidos = consulta.data ?? [];
   const franjas = franjasDe(pedidos);
@@ -77,9 +83,7 @@ export function PantallaCocina() {
           onCambiar={setFranja}
         />
       </Box>
-      {consulta.isPending ? (
-        <Skeleton variant="rounded" height={420} role="status" aria-label={textos.cargando} />
-      ) : null}
+      {consulta.isPending ? <EsqueletoCocina etiqueta={textos.cargando} /> : null}
       {consulta.isError ? (
         <EstadoError
           titulo={textos.errorCarga.titulo}
@@ -109,7 +113,9 @@ export function PantallaCocina() {
           alVerEtiqueta={(pedido) => setEtiquetaDe(pedido.id)}
         />
       ) : null}
-      <VentanaEtiqueta pedidoId={etiquetaDe} alCerrar={() => setEtiquetaDe(null)} />
+      {etiquetaMontada ? (
+        <VentanaEtiqueta pedidoId={etiquetaDe} alCerrar={() => setEtiquetaDe(null)} />
+      ) : null}
     </ContenedorPantalla>
   );
 }

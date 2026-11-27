@@ -1,9 +1,11 @@
-# 🧠 EL CEREBRO DE AMBROSÍA ADMIN — v1.3
+# 🧠 EL CEREBRO DE AMBROSÍA ADMIN — v1.4
 
 ### Web de administración · Documento maestro · Noviembre 2026
 
 > Léelo antes de cada decisión grande. Si algo de este documento cambia, se cambia aquí primero y luego en el código.
 > Fuentes: canvas de diseño "Ambrosía · web de administración" (`https://claude.ai/artifact/4sGXa9Y9FN3DYiPeSWW7aX`), el proyecto base `../ambrosia-frontend` (su `CEREBRO.md` v1.7) y las respuestas del dueño del 21-nov-2026 (§12).
+>
+> **v1.4 (26-nov-2026):** SPEC 25 · Rendimiento. Se aprueban `babel-plugin-react-compiler` y `@next/bundle-analyzer` (devDependencies, §1); listas paginadas sin capturas, actualizaciones optimistas, esqueletos, navegación con CSS y medición de Web Vitals (§12.4). Puerto corregido a 3005.
 >
 > **v1.3 (21-nov-2026):** SPEC 06–19 implementadas. Decisiones técnicas en §12.3 (pedidos como núcleo, etapa calculada, vista previa de platos, contadores bajo `["pedidos"]`, `usuarios` depende de `autenticacion`).
 >
@@ -55,7 +57,7 @@ Igual que `ambrosia-frontend`, sin mapas:
 | Necesidad          | Elección                                                                                                          |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | Gestor de paquetes | **pnpm** (`packageManager` fijado; `pnpm-lock.yaml` en git). Nunca `npm`/`yarn`.                                  |
-| Framework          | **Next.js 16** (App Router). Server Components por defecto. Puerto de desarrollo **3001**.                        |
+| Framework          | **Next.js 16** (App Router). Server Components por defecto. Puerto de desarrollo **3005**.                        |
 | Lenguaje           | **TypeScript 6** `strict`, `noUncheckedIndexedAccess`.                                                            |
 | UI                 | **Material UI 9** (`@mui/material`, Emotion, `@mui/material-nextjs`). Sin Tailwind. Tema propio en `src/styles/`. |
 | Íconos             | **Lucide React** (trazo 1.9).                                                                                     |
@@ -66,8 +68,11 @@ Igual que `ambrosia-frontend`, sin mapas:
 | Fechas             | **date-fns** (locale `es`) + **@date-fns/tz**. Zona `America/Lima`.                                               |
 | Pruebas            | **Vitest** + coverage v8 + React Testing Library + user-event + jsdom.                                            |
 | Calidad            | **ESLint 9** + **Prettier** + `eslint-config-prettier`, con fronteras entre capas y módulos.                      |
+| Rendimiento        | **React Compiler** (`babel-plugin-react-compiler`, `reactCompiler: true`) y **@next/bundle-analyzer** (`pnpm analizar`). Solo devDependencies. |
 
 Se quitaron `leaflet`, `react-leaflet` y `@types/leaflet` (el admin no usa mapas).
+
+Scripts de terceros: no hay. Si alguno llega con su spec, se carga con `next/script` y `strategy="lazyOnload"`.
 
 Fuera de alcance hasta tener su propia spec: backend real, impresora térmica directa, recuperar contraseña, notificaciones push, i18n, modo oscuro, Playwright.
 
@@ -146,7 +151,7 @@ ambrosia-admin/
 │  ├─ mock-server/        # backend simulado (SPEC 03); seed.ts ya existe
 │  ├─ shared/             # copiado del frontend: componentes, hooks, utils, config, infraestructura, providers, textos, tests
 │  └─ styles/             # tema MUI: tokens, components, themes
-├─ .claude/launch.json    # pnpm dev en 3001
+├─ .claude/launch.json    # pnpm dev en 3005
 └─ configuración: eslint.config.mjs · next.config.ts · tsconfig.json · vitest.config.mts · pnpm-workspace.yaml
 ```
 
@@ -281,7 +286,7 @@ Reglas comunes: `specs/00-guia-specs.md`. Al cerrar cada spec se actualiza `BACK
 
 | Spec                                      | Entrega                                                                                                               | Depende de   |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------ |
-| 01 · Base ✅                              | copia adaptada del frontend: stack, tema, shared, ESLint, Vitest, cabeceras, 2xl, puerto 3001                         | —            |
+| 01 · Base ✅                              | copia adaptada del frontend: stack, tema, shared, ESLint, Vitest, cabeceras, 2xl, puerto 3005                         | —            |
 | 02 · Sistema de diseño del admin ✅       | tabla paginada, KPI, pastilla de estado, insignia, filtros, buscador, interruptor, tipografía 2xl                     | 01           |
 | 03 · Contrato de API y servidor mock ✅   | `src/api/` base, `src/mock-server/` (db, seed, escenario `demo`, permisos por rol)                                    | 01           |
 | 04 · Autenticación e ingreso ✅           | `/ingresar` correo + contraseña, bloqueo por intentos, sesión, `RequiereSesion` / `RequiereInvitado` / `RequiereRol`  | 02, 03       |
@@ -304,6 +309,7 @@ Reglas comunes: `specs/00-guia-specs.md`. Al cerrar cada spec se actualiza `BACK
 | 22 · Menú agrupado y pedidos asignados ✅ | menú en acordeón por grupos, usuario arriba a la derecha desde 1350 px, `/pedidos-asignados` filtrable por repartidor | 05, 14, 21   |
 | 23 · Configuración editable ✅            | agregar / quitar franjas, zonas, puntos de recojo y métodos de pago; sin «Datos de demostración»                      | 06, 19       |
 | 24 · Platos por 100 g y categorías ✅     | platos por 100 g / 100 ml (macros → kcal), formulario del diseño, sin postres, «Agregar categoría» en el menú del día | 07, 08       |
+| 25 · Rendimiento ✅                       | esqueletos, navegación con CSS, optimistas, listas paginadas sin capturas, carga diferida, Web Vitals, cliente HTTP   | 05, 11–16, 22 |
 | 20 · Backend real                         | adaptadores `http/`, sesión con cookie, CSRF, `proxy.ts`, CSP con nonce, quitar mocks                                 | 19 + backend |
 
 ---
@@ -325,7 +331,7 @@ Reglas comunes: `specs/00-guia-specs.md`. Al cerrar cada spec se actualiza `BACK
 | 11  | **Seguridad de sesión**      | Bloqueo tras 5 intentos fallidos durante 15 min. Sin cierre por inactividad.                                                                                                                                           |
 | 12  | **Refresco**                 | Sondeo cada 15 s (Pagos, Cocina, Asignar entregas, Mis entregas, contadores del menú).                                                                                                                                 |
 | 13  | **Etiqueta**                 | Impresión del navegador (`window.print()`, `@page` 80 × 100 mm).                                                                                                                                                       |
-| 14  | **Puerto**                   | 3001.                                                                                                                                                                                                                  |
+| 14  | **Puerto**                   | 3005.                                                                                                                                                                                                                  |
 | 15  | **Formatos**                 | Iguales al frontend: PEN en céntimos, `America/Lima`, `es-PE`.                                                                                                                                                         |
 | 16  | **Specs**                    | Una por módulo.                                                                                                                                                                                                        |
 | 17  | **Código del pedido**        | `AM-NNNN`, el mismo de la web del cliente.                                                                                                                                                                             |
@@ -374,6 +380,21 @@ El admin no inventa estados: muestra una **etapa** calculada en el dominio (`cal
 | Categorías (SPEC 24)    | Las categorías de plato son datos (`GET/POST /admin/categorias-plato`): 4 base fijas y las que cree el administrador desde el Menú del día (nombre + unidad). Cada categoría es una sección del menú. Desde el 25-nov-2026 se editan y eliminan (ver «Ajustes»). Aún no llegan a pedidos, cocina ni producción.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Ajustes (25-nov-2026)   | Ensaladas con porción fija (`porcionFija`): mediana 150 g S/ 3 y grande 300 g S/ 5, precio por porción. Bebida por defecto 250 ml; sin bebida/ensalada se muestra 0 ml / 0 g. Sin número de operación en pedidos ni pagos. Categorías: las base solo se renombran; las nuevas se editan y se eliminan si no tienen platos (sección = nombre de la categoría). Platos: «Eliminar» con confirmación, 409 si están en el menú de hoy o futuro. Producción filtra por tipo (Menú, Carbohidratos, Bebidas, Ensaladas). Pedidos asignados abre el detalle en una ventana; se quitó la pantalla `/pedidos/[id]` (y con ella «Cambiar estado» e historial del pedido). Acciones de cocina con color por estado: Empezar naranja, Marcar listo verde hoja, Etiqueta verde bosque. |
 | Mock                    | Se quitó «Reiniciar datos» (SPEC 23). Para volver a la semilla se borra `ambrosia-admin:servidor-mock:v1` del navegador.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+### 12.4 · Decisiones técnicas de rendimiento (SPEC 25, 26-nov-2026)
+
+| Tema                 | Decisión                                                                                                                                                                                                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Número de spec       | Se pidió como SPEC 21, pero ese número ya era «Mi perfil»; queda como **SPEC 25**.                                                                                                                                                                                            |
+| Dependencias         | `babel-plugin-react-compiler` y `@next/bundle-analyzer`, solo como devDependencies. `pnpm analizar` = `next build --webpack` con el analizador.                                                                                                                              |
+| Invalidación         | Mutaciones de pedidos con `mutationKey` que empieza por `"pedidos"`: `onMutate` optimista, `onError` vuelve atrás, `onSettled` marca `["pedidos"]` vieja sin volver a pedir (`refetchType: "none"`) y solo vuelve a pedir su clave. Los contadores del menú escuchan la caché de mutaciones y se refrescan al terminar. |
+| Contadores           | Se piden en un componente hoja (`ContadoresDelMenu`) y llegan a la navegación por contexto. En `/dashboard` vienen dentro del resumen (`ResumenDiaDto.contadores`) y no se pide `/admin/contadores` aparte.                                                                     |
+| Listas               | Pagos pendientes, mis entregas y pedidos asignados se paginan en el servidor. La tabla de cocina sigue paginada en pantalla porque comparte datos con el Kanban. Las capturas solo se piden al abrir la ventana.                                                              |
+| Navegación           | Barra superior y menú lateral se eligen con CSS (`consultaMenuLateralFijo`), no con `useMediaQuery`. `useDispositivo` solo donde cambia la lógica (ventana a pantalla completa, columnas esenciales, filtros a `select`).                                                          |
+| Carga diferida       | Ventanas y formularios que se abren con un clic van con `next/dynamic` y se montan tras la primera apertura (`useMontadaAlAbrir`).                                                                                                                                              |
+| Medición             | `MedirVitales` envía Web Vitals por `sendBeacon` solo si existe `NEXT_PUBLIC_URL_METRICAS`. `URL_CDN` (servidor) es el `assetPrefix`.                                                                                                                                         |
+| Cliente HTTP         | `shared/infraestructura/http/cliente-http.ts`: 10 s de tiempo límite, reintento solo en GET y errores con la forma de `ErrorApi` (`shared/` no puede importar `@/api`).                                                                                                        |
+| Scripts de terceros  | Ninguno hoy; si llegan, `next/script` con `strategy="lazyOnload"`.                                                                                                                                                                                                          |
 
 ### Pendientes de decisión (no se implementan hasta que el dueño responda)
 

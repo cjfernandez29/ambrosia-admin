@@ -40,6 +40,7 @@ export const textosClientes = {
   sexos: { femenino: "Femenino", masculino: "Masculino" },
   ficha: {
     volver: "Volver a clientes",
+    cargandoLista: "Cargando la lista",
     clienteDesde: (fecha: string) => `Cliente desde ${fecha}`,
     sexo: "Sexo",
     talla: "Talla",

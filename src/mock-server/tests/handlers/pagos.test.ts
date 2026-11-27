@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { esErrorApi, esquemaPagoPendienteDto } from "@/api";
+import { esErrorApi, esquemaCapturaPagoDto, esquemaPaginaPagosPendientesDto } from "@/api";
 import { reiniciarServidorMock, servidorMock } from "@/mock-server";
 import { fijarAhora } from "@/mock-server/utils";
 
@@ -35,18 +35,39 @@ describe("handlerPagos", () => {
       expect(error(() => pagos.confirmar("pedido-am-0421"))).toMatchObject({ estado: 403 });
       expect(error(() => pagos.rechazar("pedido-am-0421", {}))).toMatchObject({ estado: 403 });
       expect(error(() => pagos.confirmados({}))).toMatchObject({ estado: 403 });
+      expect(error(() => pagos.captura("pedido-am-0421"))).toMatchObject({ estado: 403 });
     }
   });
 
   describe("como administrador", () => {
     beforeEach(() => ingresarComo("administrador@ambrosia.com"));
 
-    it("lista solo los pagos por confirmar, del más antiguo al más nuevo, con su captura", () => {
-      const pendientes = pagos.pendientes();
-      expect(pendientes.map(({ codigo }) => codigo)).toEqual(["AM-0421", "AM-0422", "AM-0423"]);
-      expect(pendientes.every((p) => esquemaPagoPendienteDto.safeParse(p).success)).toBe(true);
-      expect(pendientes[0]?.capturaUrl).toMatch(/^data:image\/svg\+xml/);
-      expect(JSON.stringify(pendientes)).not.toContain("resueltoPorId");
+    it("lista solo los pagos por confirmar, del más antiguo al más nuevo, sin la captura", () => {
+      const pagina = pagos.pendientes();
+      expect(esquemaPaginaPagosPendientesDto.safeParse(pagina).success).toBe(true);
+      expect(pagina.items.map(({ codigo }) => codigo)).toEqual(["AM-0421", "AM-0422", "AM-0423"]);
+      expect(pagina.items[0]?.tieneCaptura).toBe(true);
+      expect(JSON.stringify(pagina)).not.toContain("capturaUrl");
+      expect(JSON.stringify(pagina)).not.toContain("resueltoPorId");
+    });
+
+    it("pagina los pendientes", () => {
+      const primera = pagos.pendientes({ pagina: 1, tamano: 2 });
+      expect(primera).toMatchObject({ total: 3, pagina: 1, tamano: 2 });
+      expect(primera.items).toHaveLength(2);
+      expect(
+        pagos.pendientes({ pagina: 2, tamano: 2 }).items.map(({ codigo }) => codigo),
+      ).toEqual(["AM-0423"]);
+      expect(error(() => pagos.pendientes({ pagina: 0 }))).toMatchObject({ estado: 422 });
+    });
+
+    it("devuelve la captura de un pago por confirmar y 404 si ya se resolvió", () => {
+      const captura = pagos.captura("pedido-am-0421");
+      expect(esquemaCapturaPagoDto.safeParse(captura).success).toBe(true);
+      expect(captura.capturaUrl).toMatch(/^data:image\/svg\+xml/);
+      pagos.confirmar("pedido-am-0421");
+      expect(error(() => pagos.captura("pedido-am-0421"))).toMatchObject({ estado: 404 });
+      expect(error(() => pagos.captura("pedido-no-existe"))).toMatchObject({ estado: 404 });
     });
 
     it("confirmar deja el pedido en «por preparar», guarda quién y lo saca de pendientes", () => {
@@ -56,7 +77,7 @@ describe("handlerPagos", () => {
         codigo: "AM-0421",
         estado: "confirmado",
       });
-      expect(pagos.pendientes().map(({ codigo }) => codigo)).toEqual(["AM-0422", "AM-0423"]);
+      expect(pagos.pendientes().items.map(({ codigo }) => codigo)).toEqual(["AM-0422", "AM-0423"]);
       const pedido = servidorMock.pedidos.obtener("pedido-am-0421");
       expect(pedido.pago.estado).toBe("confirmado");
       expect(pedido.estado).toBe("recibido");
@@ -72,7 +93,7 @@ describe("handlerPagos", () => {
       expect(resultado.estado).toBe("rechazado");
       const pedido = servidorMock.pedidos.obtener("pedido-am-0422");
       expect(pedido).toMatchObject({ estado: "recibido", pago: { estado: "rechazado" } });
-      expect(pagos.pendientes().map(({ codigo }) => codigo)).toEqual(["AM-0421", "AM-0423"]);
+      expect(pagos.pendientes().items.map(({ codigo }) => codigo)).toEqual(["AM-0421", "AM-0423"]);
     });
 
     it("valida el motivo (máximo 200) y el id", () => {

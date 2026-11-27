@@ -1,9 +1,12 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ContenedorPantalla, EncabezadoAdmin } from "@/shared/componentes";
 import { useAvisos } from "@/shared/hooks";
 import { renderizarConProveedores } from "@/shared/tests/setup/render-with-providers";
 import { restaurarAncho, simularAncho } from "@/shared/tests/setup/simular-ancho";
+import { visibleEnAncho } from "@/shared/tests/setup/visible-en-ancho";
+import { ProveedorContadoresMenu } from "../../componentes/contexto-contadores";
 import { EstructuraAdmin } from "../../componentes/estructura-admin";
 import { textosNavegacion } from "../../componentes/navegacion.textos";
 import type { ContadoresMenu } from "../../componentes/secciones-navegacion";
@@ -14,18 +17,18 @@ vi.mock("@/modulos/autenticacion", async (original) =>
   (await import("./dobles")).moduloAutenticacionFalso(original),
 );
 
+const OCULTOS = { hidden: true } as const;
+
 function Pagina({ contadores = null }: { contadores?: ContadoresMenu | null }) {
   return (
-    <EstructuraAdmin contadores={contadores}>
-      <ContenedorPantalla>
-        <p>Contenido de la página</p>
-      </ContenedorPantalla>
-    </EstructuraAdmin>
+    <ProveedorContadoresMenu contadores={contadores}>
+      <EstructuraAdmin>
+        <ContenedorPantalla>
+          <p>Contenido de la página</p>
+        </ContenedorPantalla>
+      </EstructuraAdmin>
+    </ProveedorContadoresMenu>
   );
-}
-
-function navegacionPrincipal() {
-  return screen.getByRole("navigation", { name: textosNavegacion.navegacionPrincipal });
 }
 
 const ENTRADAS_ADMINISTRADOR = [
@@ -38,15 +41,18 @@ const ENTRADAS_ADMINISTRADOR = [
   "Administración",
 ];
 
-function entradasPrincipales(raiz?: HTMLElement) {
-  const nav = raiz ? within(raiz).getByRole("navigation") : navegacionPrincipal();
+function lateral() {
+  return screen.getByTestId("menu-lateral");
+}
+
+function entradasPrincipales(raiz: HTMLElement) {
+  const nav = within(raiz).getByRole("navigation", OCULTOS);
   const lista = nav.querySelector("ul");
   return Array.from(lista?.children ?? []).map((item) => item.firstElementChild?.textContent);
 }
 
-function grupo(nombre: string, raiz?: HTMLElement) {
-  const consulta = raiz ? within(raiz) : screen;
-  return consulta.getByRole("button", { name: new RegExp(`^${nombre}`) });
+function grupo(nombre: string, raiz: HTMLElement = lateral()) {
+  return within(raiz).getByRole("button", { ...OCULTOS, name: new RegExp(`^${nombre}`) });
 }
 
 function botonMenu() {
@@ -61,31 +67,28 @@ describe("EstructuraAdmin", () => {
   afterEach(restaurarAncho);
 
   it.each([1350, 1536])(
-    "en %i px hay menú lateral fijo agrupado y el usuario fuera del menú",
+    "en %i px se ve el menú lateral fijo agrupado y el usuario fuera del menú",
     (ancho) => {
       simularAncho(ancho);
       renderizarConProveedores(<Pagina />);
-      const lateral = screen.getByTestId("menu-lateral");
-      expect(screen.queryByTestId("barra-superior")).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: textosNavegacion.abrirMenu }),
-      ).not.toBeInTheDocument();
-      expect(within(lateral).queryByText("Ana Castillo")).not.toBeInTheDocument();
+      expect(visibleEnAncho(lateral(), ancho)).toBe(true);
+      expect(visibleEnAncho(screen.getByTestId("barra-superior"), ancho)).toBe(false);
+      expect(within(lateral()).queryByText("Ana Castillo")).not.toBeInTheDocument();
       const arriba = screen.getByTestId("usuario-sin-encabezado");
+      expect(visibleEnAncho(arriba, ancho)).toBe(true);
       expect(within(arriba).getByText("Ana Castillo")).toBeInTheDocument();
       expect(within(arriba).getByText("Administrador")).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
-        "aria-current",
-        "page",
-      );
-      expect(entradasPrincipales()).toEqual(ENTRADAS_ADMINISTRADOR);
+      expect(
+        within(lateral()).getByRole("link", { ...OCULTOS, name: "Dashboard" }),
+      ).toHaveAttribute("aria-current", "page");
+      expect(entradasPrincipales(lateral())).toEqual(ENTRADAS_ADMINISTRADOR);
     },
   );
 
   it("en 1536 px el usuario va en el encabezado, a la derecha de la fecha", () => {
     simularAncho(1536);
     renderizarConProveedores(
-      <EstructuraAdmin contadores={null}>
+      <EstructuraAdmin>
         <ContenedorPantalla>
           <EncabezadoAdmin titulo="Mi perfil" fecha={new Date("2026-11-24T12:00:00-05:00")} />
         </ContenedorPantalla>
@@ -96,9 +99,12 @@ describe("EstructuraAdmin", () => {
     expect(encabezado).not.toBeNull();
     const fecha = within(encabezado as HTMLElement).getByText("Martes 24 de noviembre");
     const boton = within(encabezado as HTMLElement).getByRole("button", {
+      ...OCULTOS,
       name: textosNavegacion.menuUsuario.abrir("Ana Castillo"),
     });
     expect(fecha.compareDocumentPosition(boton)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(visibleEnAncho(boton, 1536)).toBe(true);
+    expect(visibleEnAncho(boton, 1349)).toBe(false);
   });
 
   it("los grupos son un acordeón: se abre uno a la vez y empieza abierto el de la ruta", async () => {
@@ -106,37 +112,69 @@ describe("EstructuraAdmin", () => {
     reiniciarDobles("administrador", "/pagos");
     const { usuario } = renderizarConProveedores(<Pagina />);
     expect(grupo("Pedidos")).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("link", { name: /Pagos por confirmar/ })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(
+      within(lateral()).getByRole("link", { ...OCULTOS, name: /Pagos por confirmar/ }),
+    ).toHaveAttribute("aria-current", "page");
     await usuario.click(grupo("Cocina"));
     expect(grupo("Cocina")).toHaveAttribute("aria-expanded", "true");
     expect(grupo("Pedidos")).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getAllByRole("button", { expanded: true })).toHaveLength(1);
+    expect(
+      within(lateral()).getAllByRole("button", { ...OCULTOS, expanded: true }),
+    ).toHaveLength(1);
     await usuario.click(grupo("Cocina"));
-    expect(screen.queryAllByRole("button", { expanded: true })).toHaveLength(0);
+    expect(
+      within(lateral()).queryAllByRole("button", { ...OCULTOS, expanded: true }),
+    ).toHaveLength(0);
   });
 
-  it("en 1349 px todavía hay barra superior con ☰ y no hay menú lateral", () => {
+  it("en 1349 px se ve la barra superior con ☰ y no el menú lateral", () => {
     simularAncho(1349);
     renderizarConProveedores(<Pagina />);
-    expect(screen.getByTestId("barra-superior")).toBeInTheDocument();
-    expect(screen.queryByTestId("menu-lateral")).not.toBeInTheDocument();
+    expect(visibleEnAncho(screen.getByTestId("barra-superior"), 1349)).toBe(true);
+    expect(visibleEnAncho(lateral(), 1349)).toBe(false);
     expect(botonMenu()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("el contenido no se vuelve a montar al cruzar el ancho del menú lateral", () => {
+    const montajes = vi.fn();
+    function Contenido() {
+      useState(() => {
+        montajes();
+        return null;
+      });
+      return <p>Contenido</p>;
+    }
+    simularAncho(375);
+    const { rerender } = renderizarConProveedores(
+      <EstructuraAdmin>
+        <Contenido />
+      </EstructuraAdmin>,
+    );
+    simularAncho(1536);
+    rerender(
+      <EstructuraAdmin>
+        <Contenido />
+      </EstructuraAdmin>,
+    );
+    expect(montajes).toHaveBeenCalledOnce();
   });
 
   it("en 2xl Cerrar sesión va al final, después de Configuración", async () => {
     simularAncho(1536);
     const { usuario } = renderizarConProveedores(<Pagina />);
-    const lateral = screen.getByTestId("menu-lateral");
     await usuario.click(grupo("Administración"));
-    const configuracion = within(lateral).getByRole("link", { name: "Configuración" });
-    const cerrar = within(lateral).getByRole("button", {
+    const configuracion = within(lateral()).getByRole("link", {
+      ...OCULTOS,
+      name: "Configuración",
+    });
+    const cerrar = within(lateral()).getByRole("button", {
+      ...OCULTOS,
       name: textosNavegacion.cerrarSesion.boton,
     });
     expect(configuracion.compareDocumentPosition(cerrar)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(within(lateral).getAllByRole("button", { name: /Cerrar sesión/ })).toHaveLength(1);
+    expect(
+      within(lateral()).getAllByRole("button", { ...OCULTOS, name: /Cerrar sesión/ }),
+    ).toHaveLength(1);
   });
 
   it.each([768, 1280])(
@@ -145,13 +183,14 @@ describe("EstructuraAdmin", () => {
       simularAncho(ancho);
       const { usuario } = renderizarConProveedores(<Pagina />);
       const barra = screen.getByTestId("barra-superior");
-      expect(screen.queryByTestId("menu-lateral")).not.toBeInTheDocument();
+      expect(visibleEnAncho(lateral(), ancho)).toBe(false);
       expect(within(barra).queryByRole("navigation")).not.toBeInTheDocument();
-      expect(within(barra).getByText("Ana Castillo")).toBeInTheDocument();
+      expect(visibleEnAncho(within(barra).getByText("Ana Castillo"), ancho)).toBe(true);
       expect(within(barra).getByText("Administrador")).toBeInTheDocument();
       expect(botonMenu()).toHaveAttribute("aria-expanded", "false");
       await usuario.click(botonMenu());
       const panel = await screen.findByTestId("menu-desplegable");
+      expect(visibleEnAncho(panel, ancho)).toBe(true);
       expect(entradasPrincipales(panel)).toEqual(ENTRADAS_ADMINISTRADOR);
       expect(
         within(panel).getByRole("button", { name: textosNavegacion.cerrarSesion.boton }),
@@ -159,7 +198,7 @@ describe("EstructuraAdmin", () => {
     },
   );
 
-  it("en celular (375 px) hay barra de 56 px con avatar y ☰ y el menú empieza cerrado", () => {
+  it("en celular (375 px) hay barra con avatar y ☰ y el menú empieza cerrado", () => {
     simularAncho(375);
     renderizarConProveedores(<Pagina />);
     const barra = screen.getByTestId("barra-superior");
@@ -168,7 +207,8 @@ describe("EstructuraAdmin", () => {
         name: textosNavegacion.menuUsuario.abrir("Ana Castillo"),
       }),
     ).toBeInTheDocument();
-    expect(within(barra).queryByText("Ana Castillo")).not.toBeInTheDocument();
+    expect(visibleEnAncho(within(barra).getByTestId("usuario-compacto"), 375)).toBe(true);
+    expect(visibleEnAncho(within(barra).getByText("Ana Castillo"), 375)).toBe(false);
     expect(botonMenu()).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByTestId("menu-desplegable")).not.toBeInTheDocument();
     expect(screen.getByText("Contenido de la página")).toBeInTheDocument();
@@ -210,49 +250,61 @@ describe("EstructuraAdmin", () => {
     simularAncho(1536);
     reiniciarDobles("cocinero", "/cocina");
     const { unmount } = renderizarConProveedores(<Pagina />);
-    expect(entradasPrincipales()).toEqual(["Cocina"]);
-    expect(screen.getByRole("link", { name: /^Cocina/ })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Producción del día" })).toBeInTheDocument();
-    expect(screen.getByText("Cocinero")).toBeInTheDocument();
+    expect(entradasPrincipales(lateral())).toEqual(["Cocina"]);
+    expect(
+      within(lateral()).getByRole("link", { ...OCULTOS, name: /^Cocina/ }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(
+      within(lateral()).getByRole("link", { ...OCULTOS, name: "Producción del día" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Cocinero").length).toBeGreaterThan(0);
     unmount();
     reiniciarDobles("repartidor", "/mis-entregas");
     renderizarConProveedores(<Pagina />);
-    expect(entradasPrincipales()).toEqual(["Entregas"]);
-    expect(screen.getByRole("link", { name: "Mis entregas" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(entradasPrincipales(lateral())).toEqual(["Entregas"]);
+    expect(
+      within(lateral()).getByRole("link", { ...OCULTOS, name: "Mis entregas" }),
+    ).toHaveAttribute("aria-current", "page");
   });
 
   it("el detalle de un pedido activa Pedidos", () => {
     simularAncho(1536);
     reiniciarDobles("administrador", "/pedidos/pedido-am-0142");
     renderizarConProveedores(<Pagina />);
-    expect(screen.getByRole("link", { name: "Pedidos" })).toHaveAttribute("aria-current", "page");
+    expect(
+      within(lateral()).getByRole("link", { ...OCULTOS, name: "Pedidos" }),
+    ).toHaveAttribute("aria-current", "page");
   });
 
   it("muestra las insignias solo con contadores mayores a cero; el grupo cerrado suma las suyas", async () => {
     simularAncho(1536);
     const { rerender, usuario } = renderizarConProveedores(<Pagina />);
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(within(lateral()).queryByRole("status", OCULTOS)).not.toBeInTheDocument();
     rerender(<Pagina contadores={{ pagosPorConfirmar: 3, porPreparar: 0 }} />);
     expect(
       within(grupo("Pedidos")).getByRole("status", {
+        ...OCULTOS,
         name: `3 ${textosNavegacion.avisosDelGrupo}`,
       }),
     ).toHaveTextContent("3");
-    expect(within(grupo("Cocina")).queryByRole("status")).not.toBeInTheDocument();
+    expect(within(grupo("Cocina")).queryByRole("status", OCULTOS)).not.toBeInTheDocument();
     await usuario.click(grupo("Pedidos"));
-    expect(screen.getByRole("status", { name: "3 pagos por confirmar" })).toHaveTextContent("3");
-    expect(within(grupo("Pedidos")).queryByRole("status")).not.toBeInTheDocument();
+    expect(
+      within(lateral()).getByRole("status", { ...OCULTOS, name: "3 pagos por confirmar" }),
+    ).toHaveTextContent("3");
+    expect(within(grupo("Pedidos")).queryByRole("status", OCULTOS)).not.toBeInTheDocument();
   });
 
   it("Suscripciones está bloqueada: no navega y avisa que estará disponible pronto", async () => {
     simularAncho(1536);
     const { usuario } = renderizarConProveedores(<Pagina />);
     await usuario.click(grupo("Clientes"));
-    expect(screen.queryByRole("link", { name: /Suscripciones/ })).not.toBeInTheDocument();
-    await usuario.click(screen.getByRole("button", { name: /Suscripciones/ }));
+    expect(
+      within(lateral()).queryByRole("link", { ...OCULTOS, name: /Suscripciones/ }),
+    ).not.toBeInTheDocument();
+    await usuario.click(
+      within(lateral()).getByRole("button", { ...OCULTOS, name: /Suscripciones/ }),
+    );
     expect(useAvisos.getState().actual?.texto).toBe(textosNavegacion.avisoBloqueada.suscripciones);
   });
 
@@ -299,11 +351,12 @@ describe("EstructuraAdmin", () => {
     simularAncho(1536);
     const { usuario } = renderizarConProveedores(<Pagina />);
     const textos = textosNavegacion.cerrarSesion;
-    await usuario.click(screen.getByRole("button", { name: textos.boton }));
+    const boton = () => within(lateral()).getByRole("button", { ...OCULTOS, name: textos.boton });
+    await usuario.click(boton());
     await usuario.click(await screen.findByRole("button", { name: textos.cancelar }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(dobles.cerrarSesion).not.toHaveBeenCalled();
-    await usuario.click(screen.getByRole("button", { name: textos.boton }));
+    await usuario.click(boton());
     const confirmacion = await screen.findByRole("dialog", { name: textos.titulo });
     await usuario.click(within(confirmacion).getByRole("button", { name: textos.confirmar }));
     expect(dobles.cerrarSesion).toHaveBeenCalledOnce();

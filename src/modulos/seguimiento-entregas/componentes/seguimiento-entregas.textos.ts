@@ -22,6 +22,7 @@ export const textosSeguimientoEntregas = {
   },
   tabla: {
     titulo: "Pedidos asignados de hoy",
+    unidad: "pedidos",
     verPedido: (codigo: string) => `Ver el pedido ${codigo}`,
     sinDireccion: "Sin dirección",
     sinHora: "—",

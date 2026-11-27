@@ -7,7 +7,7 @@ import NextLink from "next/link";
 import type { Ref } from "react";
 import type { UsuarioSesion } from "@/modulos/autenticacion";
 import { Icono, LogoAmbrosia } from "@/shared/componentes";
-import { colores, espacios } from "@/styles";
+import { colores, consultaMenuLateralFijo, espacios } from "@/styles";
 import { ID_MENU_DESPLEGABLE } from "./menu-desplegable";
 import { MenuUsuario } from "./menu-usuario";
 import { textosNavegacion } from "./navegacion.textos";
@@ -15,7 +15,6 @@ import { textosNavegacion } from "./navegacion.textos";
 export interface PropsBarraSuperior {
   usuario: UsuarioSesion;
   rutaInicial: string;
-  usuarioCompacto: boolean;
   menuAbierto: boolean;
   alAlternarMenu: () => void;
   refBotonMenu?: Ref<HTMLButtonElement>;
@@ -24,7 +23,6 @@ export interface PropsBarraSuperior {
 export function BarraSuperior({
   usuario,
   rutaInicial,
-  usuarioCompacto,
   menuAbierto,
   alAlternarMenu,
   refBotonMenu,
@@ -45,6 +43,7 @@ export function BarraSuperior({
           tablet: `${margenPantalla.tablet.horizontal}px`,
         },
         display: "flex",
+        [consultaMenuLateralFijo]: { display: "none" },
         alignItems: "center",
         justifyContent: "space-between",
         gap: 2,
@@ -61,7 +60,7 @@ export function BarraSuperior({
         <LogoAmbrosia ancho={112} prioridad />
       </Box>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-        <MenuUsuario usuario={usuario} compacto={usuarioCompacto} />
+        <MenuUsuario usuario={usuario} compactoEnMovil />
         <IconButton
           ref={refBotonMenu}
           onClick={alAlternarMenu}

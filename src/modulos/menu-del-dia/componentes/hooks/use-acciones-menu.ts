@@ -5,7 +5,11 @@ import { useAvisos } from "@/shared/hooks";
 import { agregarPlatoASeccion } from "../../aplicacion/agregar-plato-a-seccion";
 import { cambiarDisponibilidad } from "../../aplicacion/cambiar-disponibilidad";
 import { quitarPlatoDeSeccion } from "../../aplicacion/quitar-plato-de-seccion";
-import type { IdSeccionMenu, MenuDelDia } from "../../dominio/menu-del-dia";
+import {
+  conDisponibilidad,
+  type IdSeccionMenu,
+  type MenuDelDia,
+} from "../../dominio/menu-del-dia";
 import { textosMenuDelDia } from "../menu-del-dia.textos";
 import { clavesMenuDelDia } from "./claves-consulta";
 import { repositorioMenuDelDia } from "./repositorio";
@@ -44,8 +48,20 @@ export function useAccionesMenu() {
   });
 
   const cambiar = useMutation({
+    mutationKey: ["menu-del-dia", "disponibilidad"],
     mutationFn: ({ seccion, platoId, activo }: AccionPlato & { activo: boolean }) =>
       cambiarDisponibilidad(repositorioMenuDelDia, seccion, platoId, activo),
+    onMutate: async ({ seccion, platoId, activo }) => {
+      await clienteConsultas.cancelQueries({ queryKey: clavesMenuDelDia.hoy });
+      const anterior = clienteConsultas.getQueryData<MenuDelDia>(clavesMenuDelDia.hoy);
+      if (anterior) {
+        clienteConsultas.setQueryData(
+          clavesMenuDelDia.hoy,
+          conDisponibilidad(anterior, seccion, platoId, activo),
+        );
+      }
+      return { anterior };
+    },
     onSuccess: (menu, { nombre, activo }) =>
       alExito(
         menu,
@@ -53,7 +69,11 @@ export function useAccionesMenu() {
           ? textosMenuDelDia.avisos.activado(nombre)
           : textosMenuDelDia.avisos.desactivado(nombre),
       ),
-    onError: alFallar,
+    onError: (_error, _accion, contexto) => {
+      if (contexto?.anterior) clienteConsultas.setQueryData(clavesMenuDelDia.hoy, contexto.anterior);
+      alFallar();
+    },
+    onSettled: () => void clienteConsultas.invalidateQueries({ queryKey: clavesMenuDelDia.hoy }),
   });
 
   return { agregar, quitar, cambiar };

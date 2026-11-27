@@ -1,6 +1,7 @@
 import {
+  esquemaCapturaPagoDto,
   esquemaPagoConfirmadoDto,
-  esquemaPagoPendienteDto,
+  esquemaPaginaPagosPendientesDto,
   esquemaPagoResueltoDto,
   esquemaPaginaDe,
 } from "@/api";
@@ -24,11 +25,14 @@ function analizar<T>(
   return recibido.data;
 }
 
-const esquemaListaPendientes = esquemaPagoPendienteDto.array();
 const esquemaPaginaConfirmados = esquemaPaginaDe(esquemaPagoConfirmadoDto);
 
-export function aPagosPendientes(dto: unknown): PagoPendiente[] {
-  return analizar(esquemaListaPendientes, dto, "Los pagos por confirmar no son válidos.");
+export function aPaginaPendientes(dto: unknown): Pagina<PagoPendiente> {
+  return analizar(esquemaPaginaPagosPendientesDto, dto, "Los pagos por confirmar no son válidos.");
+}
+
+export function aCapturaPago(dto: unknown): string {
+  return analizar(esquemaCapturaPagoDto, dto, "La captura del pago no es válida.").capturaUrl;
 }
 
 export function aPagoResuelto(dto: unknown): PagoResuelto {

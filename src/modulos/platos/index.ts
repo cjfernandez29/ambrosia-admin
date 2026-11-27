@@ -1,7 +1,9 @@
 export { PantallaPlatos } from "./componentes/pantalla-platos";
-export { VentanaDetallePlato } from "./componentes/ventana-detalle-plato";
+export {
+  VentanaCrearCategoriaDiferida as VentanaCrearCategoria,
+  VentanaDetallePlatoDiferida as VentanaDetallePlato,
+} from "./componentes/ventanas-diferidas";
 export type { PropsVentanaDetallePlato } from "./componentes/ventana-detalle-plato";
-export { VentanaCrearCategoria } from "./componentes/ventana-crear-categoria";
 export type { PropsVentanaCrearCategoria } from "./componentes/ventana-crear-categoria";
 export { usePlatosDelCatalogo } from "./componentes/hooks/use-platos";
 export {

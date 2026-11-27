@@ -56,7 +56,6 @@ export interface PedidoAdmin {
   pago: {
     metodo: MetodoPago;
     montoCentimos: number;
-    capturaUrl: string | null;
     estado: EstadoPago;
   };
   estado: EstadoPedido;

@@ -3,14 +3,25 @@ import { ErrorValidacion } from "@/shared/infraestructura/errors";
 import { confirmarPago } from "../../aplicacion/confirmar-pago";
 import { listarPagosConfirmados } from "../../aplicacion/listar-pagos-confirmados";
 import { listarPagosPendientes } from "../../aplicacion/listar-pagos-pendientes";
+import { obtenerCapturaPago } from "../../aplicacion/obtener-captura-pago";
 import { rechazarPago } from "../../aplicacion/rechazar-pago";
 import { esCapturaSegura } from "../../dominio/pago";
 import { crearRepositorioPagosFake } from "../fakes/repositorio-pagos-fake";
 
 describe("casos de uso de pagos", () => {
-  it("listarPagosPendientes lee del repositorio", async () => {
+  it("listarPagosPendientes lee la página pedida y valida el número", async () => {
     const repositorio = crearRepositorioPagosFake();
-    expect(await listarPagosPendientes(repositorio)).toHaveLength(1);
+    expect((await listarPagosPendientes(repositorio)).items).toHaveLength(1);
+    await listarPagosPendientes(repositorio, 3);
+    await expect(listarPagosPendientes(repositorio, 0)).rejects.toBeInstanceOf(ErrorValidacion);
+    expect(repositorio.llamadas).toEqual(["pendientes:1", "pendientes:3"]);
+  });
+
+  it("obtenerCapturaPago valida el id", async () => {
+    const repositorio = crearRepositorioPagosFake();
+    expect(await obtenerCapturaPago(repositorio, "pedido-1")).toMatch(/^data:image/);
+    await expect(obtenerCapturaPago(repositorio, "../x")).rejects.toBeInstanceOf(ErrorValidacion);
+    expect(repositorio.llamadas).toEqual(["captura:pedido-1"]);
   });
 
   it("confirmarPago valida el id", async () => {

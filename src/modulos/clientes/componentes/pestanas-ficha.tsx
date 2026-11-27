@@ -1,11 +1,12 @@
 "use client";
 
 import Box from "@mui/material/Box";
+import Skeleton from "@mui/material/Skeleton";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import { useState, type ReactNode } from "react";
-import { BotonSecundario, Cargando, EstadoError } from "@/shared/componentes";
+import { BotonSecundario, EstadoError } from "@/shared/componentes";
 import { formatearPrecio } from "@/shared/utils/currency";
 import { formatearFechaCorta } from "@/shared/utils/dates";
 import { colores } from "@/styles";
@@ -39,7 +40,18 @@ function ListaConVerMas({
   alReintentar,
   children,
 }: PropsLista) {
-  if (cargando) return <Cargando />;
+  if (cargando) {
+    return (
+      <Box role="status" aria-label={textos.cargandoLista} aria-busy sx={{ display: "grid", gap: 1.5, py: 1 }}>
+        {[0, 1, 2].map((indice) => (
+          <Box key={indice} sx={{ display: "grid", gap: 0.5 }}>
+            <Skeleton variant="text" width={96} height={18} />
+            <Skeleton variant="text" width="85%" height={22} />
+          </Box>
+        ))}
+      </Box>
+    );
+  }
   if (error) return <EstadoError texto={textos.errorLista} alReintentar={alReintentar} />;
   if (vacio) {
     return (

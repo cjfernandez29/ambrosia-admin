@@ -2,13 +2,13 @@
 
 import Box from "@mui/material/Box";
 import { useState } from "react";
+import { useContadoresDelMenu } from "./contexto-contadores";
 import { GrupoMenu } from "./grupo-menu";
 import { ItemMenu } from "./item-menu";
 import { textosNavegacion } from "./navegacion.textos";
 import {
   agruparSecciones,
   grupoDeSeccion,
-  type ContadoresMenu,
   type IdGrupo,
   type IdSeccion,
   type SeccionNavegacion,
@@ -17,16 +17,15 @@ import {
 export interface PropsListaSecciones {
   secciones: readonly SeccionNavegacion[];
   seccionActiva: IdSeccion | null;
-  contadores: ContadoresMenu | null;
   alNavegar?: () => void;
 }
 
 export function ListaSecciones({
   secciones,
   seccionActiva,
-  contadores,
   alNavegar,
 }: PropsListaSecciones) {
+  const contadores = useContadoresDelMenu();
   const [abierto, setAbierto] = useState<{ grupo: IdGrupo | null; seccion: IdSeccion | null }>(
     () => ({ grupo: grupoDeSeccion(seccionActiva), seccion: seccionActiva }),
   );

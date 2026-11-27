@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
@@ -18,10 +19,10 @@ const textos = textosNavegacion.menuUsuario;
 
 export interface PropsMenuUsuario {
   usuario: UsuarioSesion;
-  compacto?: boolean;
+  compactoEnMovil?: boolean;
 }
 
-export function MenuUsuario({ usuario, compacto = false }: PropsMenuUsuario) {
+export function MenuUsuario({ usuario, compactoEnMovil = false }: PropsMenuUsuario) {
   const idBoton = useId();
   const idMenu = useId();
   const [ancla, setAncla] = useState<HTMLElement | null>(null);
@@ -43,9 +44,11 @@ export function MenuUsuario({ usuario, compacto = false }: PropsMenuUsuario) {
         sx={{
           minWidth: 0,
           maxWidth: "100%",
-          minHeight: compacto ? espacios.areaTactil : espacios.alturas.botonUsuarioAdmin,
-          py: compacto ? 0 : 0.75,
-          px: compacto ? 0 : 1,
+          minHeight: compactoEnMovil
+            ? { movil: espacios.areaTactil, tablet: espacios.alturas.botonUsuarioAdmin }
+            : espacios.alturas.botonUsuarioAdmin,
+          py: compactoEnMovil ? { movil: 0, tablet: 0.75 } : 0.75,
+          px: compactoEnMovil ? { movil: 0, tablet: 1 } : 1,
           gap: 1,
           justifyContent: "flex-start",
           textAlign: "left",
@@ -55,14 +58,26 @@ export function MenuUsuario({ usuario, compacto = false }: PropsMenuUsuario) {
           "&.Mui-focusVisible": { outline: `3px solid ${colores.verdeHoja}`, outlineOffset: 2 },
         }}
       >
-        {compacto ? (
-          <AvatarIniciales iniciales={usuario.iniciales} />
-        ) : (
-          <>
-            <UsuarioMenu usuario={usuario} />
-            <Icono icono={ChevronDown} tamano={16} color="textoSuave" />
-          </>
-        )}
+        {compactoEnMovil ? (
+          <Box
+            data-testid="usuario-compacto"
+            sx={{ display: { movil: "inline-flex", tablet: "none" } }}
+          >
+            <AvatarIniciales iniciales={usuario.iniciales} />
+          </Box>
+        ) : null}
+        <Box
+          data-testid="usuario-completo"
+          sx={{
+            display: compactoEnMovil ? { movil: "none", tablet: "flex" } : "flex",
+            alignItems: "center",
+            gap: 1,
+            minWidth: 0,
+          }}
+        >
+          <UsuarioMenu usuario={usuario} />
+          <Icono icono={ChevronDown} tamano={16} color="textoSuave" />
+        </Box>
       </ButtonBase>
       <Menu
         id={idMenu}

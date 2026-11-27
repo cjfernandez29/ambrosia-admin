@@ -24,15 +24,16 @@ describe("PantallaPagos", () => {
     vi.useRealTimers();
   });
 
-  it("muestra las tarjetas con captura, plato, método, monto y número de pedido", async () => {
+  it("muestra las tarjetas con el botón de captura, plato, método, monto y número de pedido", async () => {
     renderizarConProveedores(<PantallaPagos />);
     expect(await screen.findByText(textos.pendientes.contador(3))).toBeInTheDocument();
     const tarjeta = (await screen.findAllByRole("article"))[0]!;
     expect(within(tarjeta).getByText("Carlos Ramírez")).toBeInTheDocument();
     expect(within(tarjeta).getByText(textos.tarjeta.capturaEtiqueta)).toBeInTheDocument();
+    expect(within(tarjeta).queryByRole("img")).not.toBeInTheDocument();
     expect(
-      within(tarjeta).getByRole("img", { name: textos.tarjeta.altCaptura("AM-0421") }),
-    ).toHaveAttribute("src", expect.stringMatching(/^data:image\/svg\+xml/));
+      within(tarjeta).getByRole("button", { name: /Ver captura AM-0421/ }),
+    ).toBeInTheDocument();
     expect(within(tarjeta).getByText("Seco de pollo")).toBeInTheDocument();
     expect(within(tarjeta).getByText("Yape")).toBeInTheDocument();
     expect(within(tarjeta).getByText("S/ 21.90")).toBeInTheDocument();
@@ -76,13 +77,16 @@ describe("PantallaPagos", () => {
     expect(screen.getByText(textos.pendientes.contador(3))).toBeInTheDocument();
   });
 
-  it("la captura se amplía en una ventana", async () => {
+  it("la captura se pide al abrir la ventana y se carga en diferido", async () => {
     const { usuario } = renderizarConProveedores(<PantallaPagos />);
-    await usuario.click(
-      await screen.findByRole("button", { name: textos.tarjeta.ampliar("AM-0421") }),
-    );
+    await usuario.click(await screen.findByRole("button", { name: /Ver captura AM-0421/ }));
     const ventana = await screen.findByRole("dialog", { name: textos.captura.titulo("AM-0421") });
-    expect(within(ventana).getByRole("img")).toBeInTheDocument();
+    const imagen = await within(ventana).findByRole("img", {
+      name: textos.tarjeta.altCaptura("AM-0421"),
+    });
+    expect(imagen).toHaveAttribute("src", expect.stringMatching(/^data:image\/svg\+xml/));
+    expect(imagen).toHaveAttribute("loading", "lazy");
+    expect(imagen).toHaveAttribute("decoding", "async");
     await usuario.click(within(ventana).getByRole("button", { name: textos.captura.cerrar }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });

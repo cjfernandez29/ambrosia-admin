@@ -3,10 +3,10 @@
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import { useEffect, useRef } from "react";
-import { colores, espacios, sombras } from "@/styles";
+import { colores, consultaMenuLateralFijo, espacios, sombras } from "@/styles";
 import { BotonCerrarSesion } from "./boton-cerrar-sesion";
 import { ListaSecciones } from "./lista-secciones";
-import type { ContadoresMenu, IdSeccion, SeccionNavegacion } from "./secciones-navegacion";
+import type { IdSeccion, SeccionNavegacion } from "./secciones-navegacion";
 
 export const ID_MENU_DESPLEGABLE = "menu-desplegable";
 
@@ -14,7 +14,6 @@ export interface PropsMenuDesplegable {
   abierto: boolean;
   secciones: readonly SeccionNavegacion[];
   seccionActiva: IdSeccion | null;
-  contadores: ContadoresMenu | null;
   alCerrar: (opciones?: { devolverFoco?: boolean }) => void;
 }
 
@@ -22,7 +21,6 @@ export function MenuDesplegable({
   abierto,
   secciones,
   seccionActiva,
-  contadores,
   alCerrar,
 }: PropsMenuDesplegable) {
   const panel = useRef<HTMLDivElement>(null);
@@ -60,13 +58,13 @@ export function MenuDesplegable({
         borderRight: { tablet: `1px solid ${colores.borde}` },
         boxShadow: { tablet: sombras.menuDesplegable },
         p: `${espacios.margenPantalla.movil.horizontal}px`,
+        [consultaMenuLateralFijo]: { display: "none" },
       }}
     >
       <Stack sx={{ gap: 0.5 }}>
         <ListaSecciones
           secciones={secciones}
           seccionActiva={seccionActiva}
-          contadores={contadores}
           alNavegar={() => alCerrar()}
         />
         <BotonCerrarSesion />

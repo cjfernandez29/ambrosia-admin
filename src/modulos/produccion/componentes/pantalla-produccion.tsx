@@ -1,7 +1,6 @@
 "use client";
 
 import Box from "@mui/material/Box";
-import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import { CircleCheck, Scale, UtensilsCrossed } from "lucide-react";
 import { useState } from "react";
@@ -25,6 +24,7 @@ import {
 } from "../dominio/produccion";
 import { useProduccion } from "./hooks/use-produccion";
 import { textosProduccion } from "./produccion.textos";
+import { EsqueletoProduccion } from "./esqueleto-produccion";
 
 const textos = textosProduccion;
 const TODOS = "todos";
@@ -82,7 +82,7 @@ export function PantallaProduccion() {
     <ContenedorPantalla>
       <EncabezadoConFecha titulo={textos.titulo} descripcion={textos.descripcion} />
       {consulta.isPending ? (
-        <Skeleton variant="rounded" height={420} role="status" aria-label={textos.cargando} />
+        <EsqueletoProduccion etiqueta={textos.cargando} />
       ) : null}
       {consulta.isError ? (
         <EstadoError

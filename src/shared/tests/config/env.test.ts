@@ -8,6 +8,8 @@ describe("validarEnv", () => {
       retrasoMockMs: 300,
       urlApi: undefined,
       escenarioMock: "demo",
+      urlMetricas: undefined,
+      urlCdn: undefined,
     });
   });
 
@@ -18,12 +20,16 @@ describe("validarEnv", () => {
         NEXT_PUBLIC_RETRASO_MOCK_MS: "0",
         NEXT_PUBLIC_URL_API: "https://api.ambrosia.pe",
         NEXT_PUBLIC_ESCENARIO_MOCK: "demo",
+        NEXT_PUBLIC_URL_METRICAS: "https://metricas.ambrosia.pe/vitales",
+        URL_CDN: "https://cdn.ambrosia.pe",
       }),
     ).toEqual({
       usarMocks: false,
       retrasoMockMs: 0,
       urlApi: "https://api.ambrosia.pe",
       escenarioMock: "demo",
+      urlMetricas: "https://metricas.ambrosia.pe/vitales",
+      urlCdn: "https://cdn.ambrosia.pe",
     });
   });
 
@@ -59,6 +65,14 @@ describe("validarEnv", () => {
     expect(() => validarEnv({ NEXT_PUBLIC_ESCENARIO_MOCK: "con-todo" })).toThrow(
       /Configuración inválida/,
     );
+  });
+
+  it("exige https en la CDN y en las métricas", () => {
+    expect(() => validarEnv({ URL_CDN: "http://cdn.ambrosia.pe" })).toThrow(/URL_CDN/);
+    expect(() => validarEnv({ NEXT_PUBLIC_URL_METRICAS: "http://m.pe" })).toThrow(
+      /NEXT_PUBLIC_URL_METRICAS/,
+    );
+    expect(validarEnv({ URL_CDN: "  " }).urlCdn).toBeUndefined();
   });
 
   it("devuelve un objeto congelado", () => {

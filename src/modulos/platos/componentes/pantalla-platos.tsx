@@ -2,7 +2,6 @@
 
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
-import Skeleton from "@mui/material/Skeleton";
 import { Pencil, Plus, Salad, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
@@ -23,11 +22,12 @@ import { useAvisos, useValorDiferido } from "@/shared/hooks";
 import { ErrorConflicto } from "@/shared/infraestructura/errors";
 import { mensajeDeError } from "@/shared/infraestructura/mensaje-de-error";
 import { etiquetaCantidad, type PlatoCatalogo } from "../dominio/plato";
-import { FormularioPlato } from "./formulario-plato";
+import { FormularioPlatoDiferido as FormularioPlato } from "./ventanas-diferidas";
 import { useCategoriasPlato } from "./hooks/use-categorias-plato";
 import { useEliminarPlato } from "./hooks/use-eliminar-plato";
 import { usePlatos } from "./hooks/use-platos";
 import { textosPlatos } from "./platos.textos";
+import { EsqueletoPlatos } from "./esqueleto-platos";
 
 const POR_PAGINA = 10;
 const textos = textosPlatos;
@@ -187,13 +187,7 @@ export function PantallaPlatos() {
         />
       </Box>
       {consulta.isPending ? (
-        <Skeleton
-          variant="rounded"
-          height={420}
-          aria-busy
-          aria-label={textos.cargando}
-          role="status"
-        />
+        <EsqueletoPlatos etiqueta={textos.cargando} />
       ) : null}
       {consulta.isError ? (
         <EstadoError

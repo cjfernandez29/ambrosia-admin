@@ -5,27 +5,24 @@ import { usePathname } from "next/navigation";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { rutaInicialDe, useSesion } from "@/modulos/autenticacion";
 import { ProveedorRanuraEncabezado } from "@/shared/componentes";
-import { useDispositivo } from "@/shared/hooks";
-import { colores, espacios } from "@/styles";
+import { colores, consultaMenuLateralFijo, espacios } from "@/styles";
 import { BarraSuperior } from "./barra-superior";
 import { MenuDesplegable } from "./menu-desplegable";
-import { useMenuLateralFijo } from "./hooks/use-menu-lateral-fijo";
 import { MenuLateral } from "./menu-lateral";
 import { MenuUsuario } from "./menu-usuario";
 import { SaltarAlContenido } from "./saltar-al-contenido";
 import { obtenerSeccionActiva } from "./seccion-activa";
-import { seccionesDe, type ContadoresMenu } from "./secciones-navegacion";
+import { seccionesDe } from "./secciones-navegacion";
 
 const { margenPantalla } = espacios;
 
+const soloConMenuLateral = { display: "none", [consultaMenuLateralFijo]: { display: "block" } };
+
 export interface PropsEstructuraAdmin {
-  contadores: ContadoresMenu | null;
   children: ReactNode;
 }
 
-export function EstructuraAdmin({ contadores, children }: PropsEstructuraAdmin) {
-  const dispositivo = useDispositivo();
-  const menuLateralFijo = useMenuLateralFijo();
+export function EstructuraAdmin({ children }: PropsEstructuraAdmin) {
   const ruta = usePathname();
   const { usuario } = useSesion();
   const [menu, setMenu] = useState({ abierto: false, ruta });
@@ -47,68 +44,66 @@ export function EstructuraAdmin({ contadores, children }: PropsEstructuraAdmin) 
 
   if (!usuario) return null;
 
-  const datos = {
-    usuario,
-    secciones: seccionesDe(usuario.rol),
-    seccionActiva: obtenerSeccionActiva(ruta),
-    contadores,
-    rutaInicial: rutaInicialDe(usuario.rol),
-  };
-  const contenido = <Box sx={{ flex: 1, minWidth: 0 }}>{children}</Box>;
-
-  if (menuLateralFijo) {
-    const botonUsuario = <MenuUsuario usuario={usuario} />;
-    return (
-      <Box sx={{ minHeight: "100dvh", backgroundColor: colores.fondoAdmin }}>
-        <SaltarAlContenido />
-        <Box sx={{ display: "flex", minHeight: "100dvh" }}>
-          <MenuLateral {...datos} />
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            {encabezados === 0 ? (
-              <Box
-                data-testid="usuario-sin-encabezado"
-                sx={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  px: {
-                    escritorio: `${margenPantalla.escritorio.horizontal}px`,
-                    escritorioAmplio: `${margenPantalla.escritorioAmplio.horizontal}px`,
-                  },
-                  pt: {
-                    escritorio: `${margenPantalla.escritorio.vertical}px`,
-                    escritorioAmplio: `${margenPantalla.escritorioAmplio.vertical}px`,
-                  },
-                }}
-              >
-                {botonUsuario}
-              </Box>
-            ) : null}
-            <ProveedorRanuraEncabezado contenido={botonUsuario} registrar={registrarEncabezado}>
-              {children}
-            </ProveedorRanuraEncabezado>
-          </Box>
-        </Box>
-      </Box>
-    );
-  }
-
+  const secciones = seccionesDe(usuario.rol);
+  const seccionActiva = obtenerSeccionActiva(ruta);
+  const rutaInicial = rutaInicialDe(usuario.rol);
   const menuAbierto = menu.abierto && menu.ruta === ruta;
+  const botonUsuario = (
+    <Box data-testid="usuario-encabezado" sx={soloConMenuLateral}>
+      <MenuUsuario usuario={usuario} />
+    </Box>
+  );
 
   return (
     <Box sx={{ minHeight: "100dvh", backgroundColor: colores.fondoAdmin }}>
       <SaltarAlContenido />
       <BarraSuperior
         usuario={usuario}
-        usuarioCompacto={dispositivo === "movil"}
-        rutaInicial={datos.rutaInicial}
+        rutaInicial={rutaInicial}
         menuAbierto={menuAbierto}
         alAlternarMenu={() =>
           menuAbierto ? cerrarMenu({ devolverFoco: true }) : setMenu({ abierto: true, ruta })
         }
         refBotonMenu={botonMenu}
       />
-      <MenuDesplegable abierto={menuAbierto} alCerrar={cerrarMenu} {...datos} />
-      {contenido}
+      <MenuDesplegable
+        abierto={menuAbierto}
+        alCerrar={cerrarMenu}
+        secciones={secciones}
+        seccionActiva={seccionActiva}
+      />
+      <Box sx={{ display: "flex", minHeight: "100dvh" }}>
+        <MenuLateral
+          secciones={secciones}
+          seccionActiva={seccionActiva}
+          rutaInicial={rutaInicial}
+        />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          {encabezados === 0 ? (
+            <Box
+              data-testid="usuario-sin-encabezado"
+              sx={{
+                ...soloConMenuLateral,
+                [consultaMenuLateralFijo]: { display: "flex" },
+                justifyContent: "flex-end",
+                px: {
+                  escritorio: `${margenPantalla.escritorio.horizontal}px`,
+                  escritorioAmplio: `${margenPantalla.escritorioAmplio.horizontal}px`,
+                },
+                pt: {
+                  escritorio: `${margenPantalla.escritorio.vertical}px`,
+                  escritorioAmplio: `${margenPantalla.escritorioAmplio.vertical}px`,
+                },
+              }}
+            >
+              <MenuUsuario usuario={usuario} />
+            </Box>
+          ) : null}
+          <ProveedorRanuraEncabezado contenido={botonUsuario} registrar={registrarEncabezado}>
+            {children}
+          </ProveedorRanuraEncabezado>
+        </Box>
+      </Box>
     </Box>
   );
 }

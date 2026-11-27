@@ -1,7 +1,6 @@
 "use client";
 
 import Box from "@mui/material/Box";
-import Skeleton from "@mui/material/Skeleton";
 import { Bike, CircleCheck, Truck } from "lucide-react";
 import { useState } from "react";
 import {
@@ -10,27 +9,32 @@ import {
   EncabezadoConFecha,
   EstadoError,
   EstadoVacio,
+  Paginacion,
   TarjetaIndicador,
 } from "@/shared/componentes";
-import type { EntregaRepartidor } from "../dominio/entrega";
+import { TAMANO_PAGINA_MIS_ENTREGAS, type EntregaRepartidor } from "../dominio/entrega";
 import { textosEntregas } from "./entregas.textos";
 import { useMarcarEntregado, useMisEntregas } from "./hooks/use-mis-entregas";
 import { TarjetaEntrega } from "./tarjeta-entrega";
+import { EsqueletoEntregas } from "./esqueleto-entregas";
 
 const textos = textosEntregas.misEntregas;
 
 export function PantallaMisEntregas() {
-  const consulta = useMisEntregas();
+  const [pagina, setPagina] = useState(1);
+  const consulta = useMisEntregas(pagina);
   const marcar = useMarcarEntregado();
   const [porMarcar, setPorMarcar] = useState<EntregaRepartidor | null>(null);
   const datos = consulta.data;
+  const ultimaPagina = datos
+    ? Math.max(1, Math.ceil(datos.entregas.total / TAMANO_PAGINA_MIS_ENTREGAS))
+    : pagina;
+  if (pagina > ultimaPagina) setPagina(ultimaPagina);
 
   return (
     <ContenedorPantalla>
       <EncabezadoConFecha titulo={textos.titulo} descripcion={textos.descripcion} />
-      {consulta.isPending ? (
-        <Skeleton variant="rounded" height={260} role="status" aria-label={textos.cargando} />
-      ) : null}
+      {consulta.isPending ? <EsqueletoEntregas etiqueta={textos.cargando} /> : null}
       {consulta.isError ? (
         <EstadoError
           titulo={textos.errorCarga.titulo}
@@ -60,7 +64,7 @@ export function PantallaMisEntregas() {
               valor={String(datos.entregadosHoy)}
             />
           </Box>
-          {datos.entregas.length === 0 ? (
+          {datos.entregas.items.length === 0 && datos.entregas.total === 0 ? (
             <EstadoVacio icono={Bike} titulo={textos.vacio} />
           ) : (
             <Box
@@ -75,7 +79,7 @@ export function PantallaMisEntregas() {
                 },
               }}
             >
-              {datos.entregas.map((entrega) => (
+              {datos.entregas.items.map((entrega) => (
                 <TarjetaEntrega
                   key={entrega.id}
                   entrega={entrega}
@@ -85,6 +89,15 @@ export function PantallaMisEntregas() {
               ))}
             </Box>
           )}
+          {datos.entregas.total > TAMANO_PAGINA_MIS_ENTREGAS ? (
+            <Paginacion
+              total={datos.entregas.total}
+              porPagina={TAMANO_PAGINA_MIS_ENTREGAS}
+              pagina={datos.entregas.pagina}
+              unidad={textos.unidad}
+              onCambiar={setPagina}
+            />
+          ) : null}
         </Box>
       ) : null}
       <Confirmacion

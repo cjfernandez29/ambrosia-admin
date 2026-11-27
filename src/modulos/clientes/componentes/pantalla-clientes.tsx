@@ -2,7 +2,6 @@
 
 import Box from "@mui/material/Box";
 import Link from "@mui/material/Link";
-import Skeleton from "@mui/material/Skeleton";
 import { Users } from "lucide-react";
 import NextLink from "next/link";
 import { useState } from "react";
@@ -21,6 +20,7 @@ import { formatearFechaCorta } from "@/shared/utils/dates";
 import { TAMANO_PAGINA_CLIENTES, type ClienteResumen } from "../dominio/cliente";
 import { textosClientes } from "./clientes.textos";
 import { useClientes } from "./hooks/use-clientes";
+import { EsqueletoClientes } from "./esqueleto-clientes";
 
 const textos = textosClientes;
 
@@ -105,7 +105,7 @@ export function PantallaClientes() {
         />
       </Box>
       {consulta.isPending ? (
-        <Skeleton variant="rounded" height={420} role="status" aria-label={textos.cargando} />
+        <EsqueletoClientes etiqueta={textos.cargando} />
       ) : null}
       {consulta.isError ? (
         <EstadoError

@@ -10,6 +10,7 @@ import { CLIENTES_DEMO } from "./clientes";
 
 export type PedidoSemilla = Omit<PedidoAdminDto, "pago"> & {
   pago: PedidoAdminDto["pago"] & {
+    capturaUrl: string | null;
     resueltoPorId: string | null;
     resueltoEn: string | null;
     motivoRechazo: string | null;

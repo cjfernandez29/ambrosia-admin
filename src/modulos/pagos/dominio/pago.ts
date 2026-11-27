@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const INTERVALO_SONDEO_MS = 15_000;
 export const TAMANO_PAGINA_CONFIRMADOS = 10;
+export const TAMANO_PAGINA_PENDIENTES = 12;
 export const LONGITUD_MAXIMA_MOTIVO = 200;
 
 export type MetodoPago = "yape" | "plin" | "transferencia";
@@ -14,7 +15,7 @@ export interface PagoPendiente {
   plato: string;
   metodo: MetodoPago;
   montoCentimos: number;
-  capturaUrl: string | null;
+  tieneCaptura: boolean;
 }
 
 export interface PagoConfirmado {
@@ -42,6 +43,8 @@ export const esquemaMotivoRechazo = z
   .trim()
   .max(LONGITUD_MAXIMA_MOTIVO, "El motivo es demasiado largo.")
   .optional();
+export const esquemaPaginaPendientes = z.number().int().min(1, "Página no válida.");
+
 export const esquemaFiltroPagosConfirmados = z.object({
   dia: z.iso.date("Día no válido."),
   pagina: z.number().int().min(1),

@@ -23,6 +23,7 @@ export function crearPedidoAsignadoDePrueba(cambios: Partial<PedidoAsignado> = {
 
 export interface RepositorioPedidosAsignadosFake extends RepositorioPedidosAsignados {
   filtros: FiltroPedidosAsignados[];
+  paginas: number[];
 }
 
 export function crearRepositorioPedidosAsignadosFake(
@@ -30,8 +31,10 @@ export function crearRepositorioPedidosAsignadosFake(
 ): RepositorioPedidosAsignadosFake {
   const fake: RepositorioPedidosAsignadosFake = {
     filtros: [],
-    async listar(filtro) {
+    paginas: [],
+    async listar(filtro, pagina) {
       fake.filtros.push(filtro);
+      fake.paginas.push(pagina);
       return {
         dia: "2026-11-24",
         enCamino: 1,
@@ -39,7 +42,7 @@ export function crearRepositorioPedidosAsignadosFake(
         repartidores: [
           { id: "usuario-repartidor-1", nombre: "Pedro Silva", enCamino: 1, entregados: 0 },
         ],
-        pedidos: [crearPedidoAsignadoDePrueba()],
+        pedidos: { items: [crearPedidoAsignadoDePrueba()], total: 1, pagina, tamano: 10 },
         ...respuesta,
       };
     },

@@ -21,19 +21,19 @@ describe("repositorio de pedidos asignados (mock)", () => {
   it("el administrador lista todos y filtra por repartidor", async () => {
     ingresarComo("administrador@ambrosia.com");
     const repositorio = crearRepositorioPedidosAsignadosMock(0);
-    const todos = await repositorio.listar({ repartidorId: null });
-    expect(todos.pedidos.length).toBeGreaterThan(0);
-    const dePedro = await repositorio.listar({ repartidorId: "usuario-repartidor-1" });
-    expect(dePedro.pedidos.length).toBeGreaterThan(0);
+    const todos = await repositorio.listar({ repartidorId: null }, 1);
+    expect(todos.pedidos.items.length).toBeGreaterThan(0);
+    const dePedro = await repositorio.listar({ repartidorId: "usuario-repartidor-1" }, 1);
+    expect(dePedro.pedidos.items.length).toBeGreaterThan(0);
     expect(
-      dePedro.pedidos.every(({ repartidor }) => repartidor.id === "usuario-repartidor-1"),
+      dePedro.pedidos.items.every(({ repartidor }) => repartidor.id === "usuario-repartidor-1"),
     ).toBe(true);
   });
 
   it("el repartidor recibe un error de dominio sin permiso", async () => {
     ingresarComo("repartidor1@ambrosia.com");
     await expect(
-      crearRepositorioPedidosAsignadosMock(0).listar({ repartidorId: null }),
+      crearRepositorioPedidosAsignadosMock(0).listar({ repartidorId: null }, 1),
     ).rejects.toBeInstanceOf(ErrorSinPermiso);
   });
 

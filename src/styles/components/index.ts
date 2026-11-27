@@ -18,6 +18,7 @@ import { interruptor } from "./switch";
 import { itemMenu, menu } from "./menu";
 import { celdaTabla, filaTabla } from "./table";
 import { pestana, pestanas } from "./tabs";
+import { esqueleto } from "./skeleton";
 import { pista } from "./tooltip";
 
 export const componentesTema: Components<Theme> = {
@@ -54,4 +55,5 @@ export const componentesTema: Components<Theme> = {
   MuiMenuItem: itemMenu,
   MuiTabs: pestanas,
   MuiTab: pestana,
+  MuiSkeleton: esqueleto,
 };

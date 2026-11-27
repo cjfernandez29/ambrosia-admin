@@ -8,3 +8,5 @@ export const puntosQuiebre = {
 export type PuntoQuiebre = keyof typeof puntosQuiebre;
 
 export const anchoMenuLateralFijo = 1350;
+
+export const consultaMenuLateralFijo = `@media (min-width:${anchoMenuLateralFijo}px)` as const;

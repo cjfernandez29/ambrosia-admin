@@ -33,7 +33,7 @@ describe("recorrido completo de un pedido con los tres roles", () => {
   it("delivery: pago confirmado → cocina → listo → asignado → entregado", () => {
     ingresarComo("administrador@ambrosia.com");
     expect(servidorMock.dashboard.contadores().pagosPorConfirmar).toBe(3);
-    expect(servidorMock.pagos.pendientes().map(({ codigo }) => codigo)).toContain("AM-0421");
+    expect(servidorMock.pagos.pendientes().items.map(({ codigo }) => codigo)).toContain("AM-0421");
     servidorMock.pagos.confirmar("pedido-am-0421");
     expect(servidorMock.dashboard.contadores().pagosPorConfirmar).toBe(2);
 
@@ -62,10 +62,10 @@ describe("recorrido completo de un pedido con los tres roles", () => {
 
     ingresarComo("repartidor3@ambrosia.com");
     const mias = servidorMock.entregas.misEntregas({});
-    expect(mias.entregas.map(({ codigo }) => codigo)).toEqual(["AM-0421"]);
+    expect(mias.entregas.items.map(({ codigo }) => codigo)).toEqual(["AM-0421"]);
     ingresarComo("repartidor1@ambrosia.com");
     expect(
-      servidorMock.entregas.misEntregas({}).entregas.map(({ codigo }) => codigo),
+      servidorMock.entregas.misEntregas({}).entregas.items.map(({ codigo }) => codigo),
     ).not.toContain("AM-0421");
     expect(error(() => servidorMock.entregas.marcarEntregado("pedido-am-0421"))).toMatchObject({
       estado: 404,

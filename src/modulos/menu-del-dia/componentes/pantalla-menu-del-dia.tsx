@@ -2,10 +2,10 @@
 
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
-import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import { useQueryClient } from "@tanstack/react-query";
 import { FolderPlus, Pencil, Plus, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import {
   textosPlatos,
@@ -24,7 +24,7 @@ import {
   Icono,
   Tarjeta,
 } from "@/shared/componentes";
-import { useAvisos } from "@/shared/hooks";
+import { useAvisos, useMontadaAlAbrir } from "@/shared/hooks";
 import { ErrorConflicto } from "@/shared/infraestructura/errors";
 import { mensajeDeError } from "@/shared/infraestructura/mensaje-de-error";
 import { contarActivos, type IdSeccionMenu, type SeccionMenu } from "../dominio/menu-del-dia";
@@ -33,7 +33,11 @@ import { clavesMenuDelDia } from "./hooks/claves-consulta";
 import { useAccionesMenu } from "./hooks/use-acciones-menu";
 import { useMenuDelDia } from "./hooks/use-menu-del-dia";
 import { textosMenuDelDia } from "./menu-del-dia.textos";
-import { VentanaAgregarPlato } from "./ventana-agregar-plato";
+import { EsqueletoMenuDelDia } from "./esqueleto-menu-del-dia";
+
+const VentanaAgregarPlato = dynamic(() =>
+  import("./ventana-agregar-plato").then((modulo) => modulo.VentanaAgregarPlato),
+);
 
 const textos = textosMenuDelDia;
 const textosEliminar = textosPlatos.categoriaEliminar;
@@ -48,6 +52,7 @@ export function PantallaMenuDelDia() {
   const consulta = useMenuDelDia();
   const { agregar, quitar, cambiar } = useAccionesMenu();
   const [seccionAgregando, setSeccionAgregando] = useState<IdSeccionMenu | null>(null);
+  const agregarMontada = useMontadaAlAbrir(seccionAgregando !== null);
   const [platoEnDetalle, setPlatoEnDetalle] = useState<string | null>(null);
   const [platoAQuitar, setPlatoAQuitar] = useState<PlatoAQuitar | null>(null);
   const [creandoCategoria, setCreandoCategoria] = useState(false);
@@ -99,20 +104,7 @@ export function PantallaMenuDelDia() {
         }
       />
       {consulta.isPending ? (
-        <Box
-          role="status"
-          aria-busy
-          aria-label={textos.cargando}
-          sx={{
-            display: "grid",
-            gap: 2,
-            gridTemplateColumns: { movil: "1fr", escritorio: "1fr 1fr" },
-          }}
-        >
-          {[0, 1, 2, 3].map((indice) => (
-            <Skeleton key={indice} variant="rounded" height={220} />
-          ))}
-        </Box>
+        <EsqueletoMenuDelDia etiqueta={textos.cargando} />
       ) : null}
       {consulta.isError ? (
         <EstadoError
@@ -186,7 +178,9 @@ export function PantallaMenuDelDia() {
                           key={plato.platoId}
                           plato={plato}
                           unidad={seccion.unidad}
-                          ocupado={cambiar.isPending}
+                          ocupado={
+                            cambiar.isPending && cambiar.variables?.platoId === plato.platoId
+                          }
                           alVerDetalle={() => setPlatoEnDetalle(plato.platoId)}
                           alQuitar={() =>
                             setPlatoAQuitar({
@@ -213,15 +207,17 @@ export function PantallaMenuDelDia() {
           })}
         </Box>
       ) : null}
-      <VentanaAgregarPlato
-        key={seccionAgregando ?? "ninguna"}
-        seccion={seccionActual}
-        ocupado={agregar.isPending}
-        alAgregar={(seccion, platoId, nombre) =>
-          agregar.mutate({ seccion: seccion.id, platoId, nombre })
-        }
-        alCerrar={() => setSeccionAgregando(null)}
-      />
+      {agregarMontada ? (
+        <VentanaAgregarPlato
+          key={seccionAgregando ?? "ninguna"}
+          seccion={seccionActual}
+          ocupado={agregar.isPending}
+          alAgregar={(seccion, platoId, nombre) =>
+            agregar.mutate({ seccion: seccion.id, platoId, nombre })
+          }
+          alCerrar={() => setSeccionAgregando(null)}
+        />
+      ) : null}
       <VentanaDetallePlato platoId={platoEnDetalle} alCerrar={() => setPlatoEnDetalle(null)} />
       <VentanaCrearCategoria
         abierta={creandoCategoria}

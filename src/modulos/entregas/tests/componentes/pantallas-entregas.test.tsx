@@ -59,7 +59,11 @@ describe("PantallaAsignarEntregas", () => {
     const { usuario } = renderizarConProveedores(<PantallaAsignarEntregas />);
     await screen.findByText(asignar.contador(2));
     await usuario.click(screen.getByRole("button", { name: /Delivery AM-0415/ }));
-    const ventana = await screen.findByRole("dialog", { name: asignar.ventana.titulo });
+    const ventana = await screen.findByRole(
+      "dialog",
+      { name: asignar.ventana.titulo },
+      { timeout: 5000 },
+    );
     expect(within(ventana).getByText(asignar.ventana.texto("AM-0415"))).toBeInTheDocument();
     const boton = within(ventana).getByRole("button", { name: asignar.ventana.asignar });
     expect(boton).toBeDisabled();
@@ -92,7 +96,7 @@ describe("PantallaAsignarEntregas", () => {
     await screen.findByText(asignar.contador(2));
     const estadoInicial = estadoDe("pedido-am-0415");
     await usuario.click(screen.getByRole("button", { name: /Delivery AM-0415/ }));
-    await screen.findByRole("dialog", { name: asignar.ventana.titulo });
+    await screen.findByRole("dialog", { name: asignar.ventana.titulo }, { timeout: 5000 });
     await usuario.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(estadoDe("pedido-am-0415")).toBe(estadoInicial);

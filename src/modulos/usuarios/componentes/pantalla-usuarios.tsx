@@ -2,9 +2,9 @@
 
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
-import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import { Pencil, Plus, Power, PowerOff } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useSesion } from "@/modulos/autenticacion";
 import {
@@ -22,9 +22,13 @@ import {
 } from "@/shared/componentes";
 import { useValorDiferido } from "@/shared/hooks";
 import { ROLES, TAMANO_PAGINA_USUARIOS, type UsuarioEquipo } from "../dominio/usuario-equipo";
-import { FormularioUsuario } from "./formulario-usuario";
 import { useCambiarEstadoUsuario, useUsuarios } from "./hooks/use-usuarios";
 import { textosUsuarios } from "./usuarios.textos";
+import { EsqueletoUsuarios } from "./esqueleto-usuarios";
+
+const FormularioUsuario = dynamic(() =>
+  import("./formulario-usuario").then((modulo) => modulo.FormularioUsuario),
+);
 
 const textos = textosUsuarios;
 
@@ -126,7 +130,7 @@ export function PantallaUsuarios() {
           />
         </Box>
         {consulta.isPending ? (
-          <Skeleton variant="rounded" height={320} role="status" aria-label={textos.cargando} />
+          <EsqueletoUsuarios etiqueta={textos.cargando} />
         ) : null}
         {consulta.isError ? (
           <EstadoError

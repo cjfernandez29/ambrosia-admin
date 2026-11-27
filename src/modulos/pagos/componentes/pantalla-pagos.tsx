@@ -1,9 +1,9 @@
 "use client";
 
 import Box from "@mui/material/Box";
-import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import { Wallet } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import {
   CampoTexto,
@@ -11,13 +11,16 @@ import {
   EncabezadoConFecha,
   EstadoError,
   EstadoVacio,
+  Paginacion,
   TablaPaginada,
   type ColumnaTabla,
 } from "@/shared/componentes";
+import { useMontadaAlAbrir } from "@/shared/hooks";
 import { formatearPrecio } from "@/shared/utils/currency";
 import { claveDiaLima } from "@/shared/utils/dates";
 import {
   TAMANO_PAGINA_CONFIRMADOS,
+  TAMANO_PAGINA_PENDIENTES,
   type PagoConfirmado,
   type PagoPendiente,
 } from "../dominio/pago";
@@ -25,10 +28,13 @@ import { usePagosConfirmados, usePagosPendientes } from "./hooks/use-pagos";
 import { useResolverPago } from "./hooks/use-resolver-pago";
 import { textosPagos } from "./pagos.textos";
 import { TarjetaPagoPendiente } from "./tarjeta-pago-pendiente";
-import { VentanaCaptura } from "./ventana-captura";
+import type { PagoAmpliado } from "./ventana-captura";
 import { VentanaRechazo } from "./ventana-rechazo";
+import { EsqueletoPagosConfirmados, EsqueletoPagosPendientes } from "./esqueleto-pagos";
 
 const textos = textosPagos;
+
+const VentanaCaptura = dynamic(() => import("./ventana-captura").then((m) => m.VentanaCaptura));
 
 const columnas: ColumnaTabla<PagoConfirmado>[] = [
   {
@@ -83,12 +89,7 @@ function PagosConfirmados() {
         />
       </Box>
       {consulta.isPending ? (
-        <Skeleton
-          variant="rounded"
-          height={240}
-          role="status"
-          aria-label={textos.confirmados.cargando}
-        />
+        <EsqueletoPagosConfirmados etiqueta={textos.confirmados.cargando} />
       ) : null}
       {consulta.isError ? (
         <EstadoError
@@ -117,11 +118,16 @@ function PagosConfirmados() {
 }
 
 export function PantallaPagos() {
-  const consulta = usePagosPendientes();
+  const [pagina, setPagina] = useState(1);
+  const consulta = usePagosPendientes(pagina);
   const { confirmar, rechazar } = useResolverPago();
-  const [ampliado, setAmpliado] = useState<PagoPendiente | null>(null);
+  const [ampliado, setAmpliado] = useState<PagoAmpliado | null>(null);
+  const capturaMontada = useMontadaAlAbrir(ampliado !== null);
   const [porRechazar, setPorRechazar] = useState<PagoPendiente | null>(null);
-  const pendientes = consulta.data ?? [];
+  const pendientes = consulta.data?.items ?? [];
+  const total = consulta.data?.total ?? 0;
+  const ultimaPagina = Math.max(1, Math.ceil(total / TAMANO_PAGINA_PENDIENTES));
+  if (consulta.data && pagina > ultimaPagina) setPagina(ultimaPagina);
   const ocupado = confirmar.isPending || rechazar.isPending;
 
   return (
@@ -133,16 +139,11 @@ export function PantallaPagos() {
             {textos.pendientes.titulo}
           </Typography>
           <Typography variant="etiqueta" component="p" role="status" aria-live="polite">
-            {consulta.data ? textos.pendientes.contador(pendientes.length) : ""}
+            {consulta.data ? textos.pendientes.contador(total) : ""}
           </Typography>
         </Box>
         {consulta.isPending ? (
-          <Skeleton
-            variant="rounded"
-            height={260}
-            role="status"
-            aria-label={textos.pendientes.cargando}
-          />
+          <EsqueletoPagosPendientes etiqueta={textos.pendientes.cargando} />
         ) : null}
         {consulta.isError ? (
           <EstadoError
@@ -151,7 +152,7 @@ export function PantallaPagos() {
             alReintentar={() => void consulta.refetch()}
           />
         ) : null}
-        {consulta.data && pendientes.length === 0 ? (
+        {consulta.data && total === 0 ? (
           <EstadoVacio icono={Wallet} titulo={textos.pendientes.vacio} />
         ) : null}
         {pendientes.length > 0 ? (
@@ -174,16 +175,29 @@ export function PantallaPagos() {
                 pago={pago}
                 ocupado={ocupado}
                 confirmando={confirmar.isPending && confirmar.variables === pago.pedidoId}
-                alAmpliar={() => setAmpliado(pago)}
+                alAmpliar={() => setAmpliado({ pedidoId: pago.pedidoId, codigo: pago.codigo })}
                 alConfirmar={() => confirmar.mutate(pago.pedidoId)}
                 alRechazar={() => setPorRechazar(pago)}
               />
             ))}
           </Box>
         ) : null}
+        {total > TAMANO_PAGINA_PENDIENTES ? (
+          <Box sx={{ mt: 2 }}>
+            <Paginacion
+              total={total}
+              porPagina={TAMANO_PAGINA_PENDIENTES}
+              pagina={Math.min(pagina, ultimaPagina)}
+              unidad={textos.pendientes.unidad}
+              onCambiar={setPagina}
+            />
+          </Box>
+        ) : null}
       </Box>
       <PagosConfirmados />
-      <VentanaCaptura pago={ampliado} alCerrar={() => setAmpliado(null)} />
+      {capturaMontada ? (
+        <VentanaCaptura pago={ampliado} alCerrar={() => setAmpliado(null)} />
+      ) : null}
       <VentanaRechazo
         pago={porRechazar}
         rechazando={rechazar.isPending}

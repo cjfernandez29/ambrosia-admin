@@ -8,6 +8,7 @@ export const textosPagos = {
       cantidad === 1 ? "1 pago por confirmar" : `${cantidad} pagos por confirmar`,
     vacio: "No hay pagos por confirmar.",
     cargando: "Cargando pagos por confirmar",
+    unidad: "pagos",
     errorCarga: {
       titulo: "No pudimos cargar los pagos",
       texto: "Revisa tu conexión e inténtalo de nuevo.",
@@ -16,7 +17,7 @@ export const textosPagos = {
   tarjeta: {
     capturaEtiqueta: "CAPTURA PAGO",
     sinCaptura: "Sin captura",
-    ampliar: (codigo: string) => `Ampliar la captura del pago ${codigo}`,
+    verCaptura: "Ver captura",
     altCaptura: (codigo: string) => `Captura del pago del pedido ${codigo}`,
     plato: "Plato",
     metodo: "Método de pago",
@@ -26,7 +27,12 @@ export const textosPagos = {
     rechazar: "Rechazar",
   },
   metodos: { yape: "Yape", plin: "Plin", transferencia: "Transferencia" },
-  captura: { titulo: (codigo: string) => `Captura · ${codigo}`, cerrar: "Cerrar captura" },
+  captura: {
+    titulo: (codigo: string) => `Captura · ${codigo}`,
+    cerrar: "Cerrar captura",
+    cargando: "Cargando la captura",
+    error: "No pudimos cargar la captura.",
+  },
   rechazo: {
     titulo: "¿Rechazar este pago?",
     texto: (codigo: string) =>

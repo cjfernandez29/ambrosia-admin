@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { esquemaConsultaPagina, esquemaDiaIso, esquemaFechaIso, esquemaId } from "./comun.contrato";
+import {
+  esquemaConsultaPagina,
+  esquemaDiaIso,
+  esquemaFechaIso,
+  esquemaId,
+  esquemaPaginaDe,
+} from "./comun.contrato";
 import { esquemaMetodoPagoPedidoDto } from "./pedidos-admin.contrato";
 
 export const LONGITUD_MAXIMA_MOTIVO = 200;
@@ -14,7 +20,18 @@ export const esquemaPagoPendienteDto = z.object({
   plato: z.string().min(1).max(80),
   metodo: esquemaMetodoPagoPedidoDto,
   montoCentimos: z.number().int().min(0),
-  capturaUrl: z.string().max(20000).nullable(),
+  tieneCaptura: z.boolean(),
+});
+
+export const esquemaConsultaPagosPendientesDto = esquemaConsultaPagina;
+
+export const esquemaPaginaPagosPendientesDto = esquemaPaginaDe(esquemaPagoPendienteDto);
+
+export const LONGITUD_MAXIMA_CAPTURA = 20000;
+
+export const esquemaCapturaPagoDto = z.object({
+  pedidoId: esquemaId,
+  capturaUrl: z.string().min(1).max(LONGITUD_MAXIMA_CAPTURA),
 });
 
 export const esquemaPagoConfirmadoDto = z.object({
@@ -40,6 +57,8 @@ export const esquemaConsultaPagosConfirmadosDto = esquemaConsultaPagina.extend({
 });
 
 export type PagoPendienteDto = z.infer<typeof esquemaPagoPendienteDto>;
+export type CapturaPagoDto = z.infer<typeof esquemaCapturaPagoDto>;
+export type ConsultaPagosPendientesDto = z.input<typeof esquemaConsultaPagosPendientesDto>;
 export type PagoConfirmadoDto = z.infer<typeof esquemaPagoConfirmadoDto>;
 export type PagoResueltoDto = z.infer<typeof esquemaPagoResueltoDto>;
 export type RechazarPagoDto = z.input<typeof esquemaRechazarPagoDto>;

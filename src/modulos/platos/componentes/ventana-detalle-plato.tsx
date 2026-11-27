@@ -6,7 +6,13 @@ import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
-import { BotonSecundario, Cargando, EstadoError, Pastilla, Ventana } from "@/shared/componentes";
+import {
+  BotonSecundario,
+  EsqueletoTarjeta,
+  EstadoError,
+  Pastilla,
+  Ventana,
+} from "@/shared/componentes";
 import { formatearPrecio } from "@/shared/utils/currency";
 import { etiquetaCantidad, sumaMacros } from "../dominio/plato";
 import { usePlato } from "./hooks/use-platos";
@@ -33,7 +39,7 @@ export function VentanaDetallePlato({ platoId, alCerrar }: PropsVentanaDetallePl
       ancho={560}
       acciones={<BotonSecundario onClick={alCerrar}>{textos.cerrar}</BotonSecundario>}
     >
-      {consulta.isPending && platoId ? <Cargando etiqueta={textos.cargando} /> : null}
+      {consulta.isPending && platoId ? <EsqueletoTarjeta etiqueta={textos.cargando} conTitulo={false} lineas={6} /> : null}
       {consulta.isError ? (
         <EstadoError texto={textos.error} alReintentar={() => void consulta.refetch()} />
       ) : null}

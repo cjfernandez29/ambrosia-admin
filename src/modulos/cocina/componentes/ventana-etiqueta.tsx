@@ -7,12 +7,12 @@ import { Printer } from "lucide-react";
 import {
   BotonPrincipal,
   BotonSecundario,
-  Cargando,
+  EsqueletoTarjeta,
   EstadoError,
   EtiquetaAlergia,
   Ventana,
 } from "@/shared/componentes";
-import { colores } from "@/styles";
+import { colores, pesosTitulo } from "@/styles";
 import { imprimirEtiqueta } from "../aplicacion/imprimir-etiqueta";
 import type { Etiqueta } from "../dominio/pedido-cocina";
 import { textosCocina } from "./cocina.textos";
@@ -64,10 +64,10 @@ function ContenidoEtiqueta({ etiqueta }: { etiqueta: Etiqueta }) {
       }}
     >
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-        <Typography variant="h3" component="p" sx={{ fontWeight: 900 }}>
+        <Typography variant="h3" component="p" sx={{ fontWeight: pesosTitulo.fuerte }}>
           {textos.marca}
         </Typography>
-        <Typography variant="h3" component="p" sx={{ fontWeight: 900 }}>
+        <Typography variant="h3" component="p" sx={{ fontWeight: pesosTitulo.fuerte }}>
           {etiqueta.codigo}
         </Typography>
       </Box>
@@ -160,7 +160,7 @@ export function VentanaEtiqueta({ pedidoId, alCerrar }: PropsVentanaEtiqueta) {
           </>
         }
       >
-        {consulta.isPending && pedidoId ? <Cargando etiqueta={textos.cargando} /> : null}
+        {consulta.isPending && pedidoId ? <EsqueletoTarjeta etiqueta={textos.cargando} alto={400} lineas={8} /> : null}
         {consulta.isError ? (
           <EstadoError texto={textos.error} alReintentar={() => void consulta.refetch()} />
         ) : null}

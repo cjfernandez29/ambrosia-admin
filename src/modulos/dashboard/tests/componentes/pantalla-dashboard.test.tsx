@@ -7,6 +7,7 @@ import { renderizarConProveedores } from "@/shared/tests/setup/render-with-provi
 import { restaurarAncho, simularAncho } from "@/shared/tests/setup/simular-ancho";
 import { textosDashboard as textos } from "../../componentes/dashboard.textos";
 import { useContadoresMenu } from "../../componentes/hooks/use-contadores-menu";
+import { useResumenDia } from "../../componentes/hooks/use-resumen-dia";
 import { PantallaDashboard } from "../../componentes/pantalla-dashboard";
 
 function ingresarComo(correo: string) {
@@ -23,6 +24,12 @@ describe("PantallaDashboard", () => {
   afterEach(() => {
     restaurarAncho();
     vi.useRealTimers();
+  });
+
+  it("mientras carga muestra el esqueleto de indicadores y gráficos", async () => {
+    renderizarConProveedores(<PantallaDashboard />);
+    const esqueleto = screen.getByRole("status", { name: textos.cargando });
+    expect(within(esqueleto).getAllByTestId("esqueleto-lista")).toHaveLength(3);
   });
 
   it("muestra los tres indicadores del día", async () => {
@@ -95,8 +102,7 @@ describe("useContadoresMenu", () => {
     reiniciarServidorMock();
   });
 
-  function envoltorio() {
-    const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  function envoltorio(cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
     return function Envoltorio({ children }: { children: ReactNode }) {
       return <QueryClientProvider client={cliente}>{children}</QueryClientProvider>;
     };
@@ -107,6 +113,35 @@ describe("useContadoresMenu", () => {
     const { result } = renderHook(() => useContadoresMenu(), { wrapper: envoltorio() });
     expect(result.current).toBeNull();
     await waitFor(() => expect(result.current).toEqual({ porPreparar: 2 }));
+  });
+
+  it("vuelve a pedir los contadores cuando termina una mutación de pedidos", async () => {
+    ingresarComo("cocinero@ambrosia.com");
+    const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { result } = renderHook(() => useContadoresMenu(), { wrapper: envoltorio(cliente) });
+    await waitFor(() => expect(result.current).toEqual({ porPreparar: 2 }));
+    servidorMock.cocina.empezar("pedido-am-0419");
+    await act(() =>
+      cliente
+        .getMutationCache()
+        .build(cliente, { mutationKey: ["pedidos", "cocina", "empezar"], mutationFn: async () => null })
+        .execute(undefined),
+    );
+    await waitFor(() => expect(result.current).toEqual({ porPreparar: 1 }));
+  });
+
+  it("el resumen del dashboard llena los contadores del menú sin pedirlos aparte", async () => {
+    ingresarComo("administrador@ambrosia.com");
+    const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const contadores = vi.spyOn(servidorMock.dashboard, "contadores");
+    const { result } = renderHook(
+      () => ({ resumen: useResumenDia(), contadores: useContadoresMenu() }),
+      { wrapper: envoltorio(cliente) },
+    );
+    await waitFor(() => expect(result.current.resumen.data).toBeDefined());
+    expect(result.current.contadores).toEqual(result.current.resumen.data?.contadores);
+    expect(contadores.mock.calls.length).toBeLessThanOrEqual(1);
+    contadores.mockRestore();
   });
 
   it("devuelve null si el servidor falla", async () => {

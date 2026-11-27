@@ -41,6 +41,7 @@ export const textosEntregas = {
   },
   misEntregas: {
     titulo: "Mis entregas",
+    unidad: "entregas",
     descripcion:
       "Los pedidos que te asignaron hoy. Llama al cliente si lo necesitas y marca cada uno al entregarlo.",
     indicadores: { porEntregar: "Por entregar", entregadosHoy: "Entregados hoy" },
